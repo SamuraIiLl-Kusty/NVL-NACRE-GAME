@@ -154,7 +154,9 @@
     color: var(--neon);
     margin-bottom: 10px;
     text-align: center;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
   }
+  .current-car-banner svg { flex-shrink: 0; }
 
   .city-tabs, .district-tabs {
     display: flex; gap: 8px; margin-bottom: 12px;
@@ -255,6 +257,33 @@
     border-radius: 8px; padding: 6px 10px; font-size: 16px;
     cursor: pointer; z-index: 900; color: var(--neon);
   }
+
+  .car-svg {
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  .color-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .color-swatch {
+    height: 44px;
+    border-radius: 8px;
+    border: 2px solid var(--neon-dim);
+    cursor: pointer;
+    transition: 0.2s;
+    position: relative;
+  }
+  .color-swatch.active {
+    border-color: var(--neon);
+    box-shadow: 0 0 12px var(--neon-dim);
+  }
+  .color-swatch:hover {
+    transform: scale(1.05);
+  }
 </style>
 </head>
 <body>
@@ -272,7 +301,7 @@
 
   <div class="menu-btn" onclick="openScreen('character')">👤 ПЕРСОНАЖ<small>Профиль, репутация, статистика</small></div>
   <div class="menu-btn" onclick="openScreen('race')">🏁 ГОНКА<small>Города, районы, боссы</small></div>
-  <div class="menu-btn" onclick="openScreen('categories')">🔧 ТЮНИНГ<small>Двигатель, подвеска, тормоза, кузов, свап</small></div>
+  <div class="menu-btn" onclick="openScreen('categories')">🔧 ТЮНИНГ<small>Двигатель, подвеска, тормоза, кузов, свап, цвет</small></div>
   <div class="menu-btn" onclick="openScreen('garage')">🚗 ГАРАЖ<small>Выбор текущей машины и продажа</small></div>
   <div class="menu-btn" onclick="openScreen('market')">🏪 АВТОРЫНОК<small>Салоны по городам</small></div>
   <div class="menu-btn" onclick="openScreen('bank')">🏦 БАНК<small>Баланс и кредиты</small></div>
@@ -465,6 +494,99 @@ function toggleSound() {
   if (soundEnabled) { audioCtx.resume?.(); playClick(); }
 }
 
+// ================== SVG-МОДЕЛЬКИ (детализированные) ==================
+function carSvg(bodyType, color, width = 70) {
+  const h = Math.round(width * 0.45);
+  const wheelY = 28;
+  const wheelR = 5;
+  const wheelX1 = 15;
+  const wheelX2 = 58;
+
+  let roofY = 16, hoodY = 20, trunkY = 20;
+  let rearX = 6, frontX = 69;
+
+  if (bodyType === 'sedan') { roofY = 14; hoodY = 22; trunkY = 22; }
+  else if (bodyType === 'hatch') { roofY = 12; hoodY = 20; trunkY = 16; }
+  else if (bodyType === 'coupe') { roofY = 15; hoodY = 21; trunkY = 21; }
+  else if (bodyType === 'suv') { roofY = 10; hoodY = 18; trunkY = 14; }
+  else if (bodyType === 'supercar') { roofY = 18; hoodY = 24; trunkY = 24; }
+
+  const bodyPath = `
+    M${rearX},${wheelY}
+    L${rearX + 2},${trunkY}
+    L${rearX + 8},${roofY + 3}
+    L${rearX + 16},${roofY}
+    L${frontX - 22},${roofY}
+    L${frontX - 12},${hoodY - 2}
+    L${frontX - 4},${hoodY}
+    L${frontX},${wheelY}
+    Z
+  `;
+
+  const glassPath = `
+    M${rearX + 9},${roofY + 4}
+    L${rearX + 17},${roofY + 1.5}
+    L${frontX - 24},${roofY + 1.5}
+    L${frontX - 14},${hoodY - 2}
+    L${rearX + 9},${roofY + 4}
+    Z
+  `;
+
+  const headlight = `<rect x="${frontX - 5}" y="${hoodY - 1}" width="4" height="2.5" rx="0.6" fill="#fff8c0" stroke="#000" stroke-width="0.3"/>`;
+  const taillight = `<rect x="${rearX + 1}" y="${trunkY}" width="3" height="2.5" rx="0.6" fill="#ff5a5a" stroke="#000" stroke-width="0.3"/>`;
+
+  const wheel = (cx) => `
+    <circle cx="${cx}" cy="${wheelY}" r="${wheelR}" fill="#111" stroke="#000" stroke-width="0.6"/>
+    <circle cx="${cx}" cy="${wheelY}" r="${wheelR - 1.6}" fill="#333"/>
+    <circle cx="${cx}" cy="${wheelY}" r="${wheelR - 2.6}" fill="#888"/>
+  `;
+
+  const doorLines = `
+    <line x1="${rearX + 20}" y1="${roofY + 4}" x2="${rearX + 20}" y2="${wheelY}" stroke="#000" stroke-width="0.3" opacity="0.35"/>
+    <line x1="${frontX - 26}" y1="${roofY + 4}" x2="${frontX - 26}" y2="${wheelY}" stroke="#000" stroke-width="0.3" opacity="0.35"/>
+  `;
+
+  const shine = `<path d="M${rearX + 10},${roofY + 5} L${frontX - 26},${roofY + 5}" stroke="#fff" stroke-width="0.4" opacity="0.18"/>`;
+
+  // Номерной знак
+  const plate = `<rect x="${frontX - 11}" y="${wheelY - 4}" width="7" height="3" rx="0.5" fill="#fff" stroke="#000" stroke-width="0.3"/>
+    <text x="${frontX - 7.5}" y="${wheelY - 1.5}" font-size="2" fill="#000" text-anchor="middle" font-family="Arial">NVL</text>`;
+
+  // Решётка радиатора
+  const grille = `<line x1="${frontX - 9}" y1="${hoodY + 1}" x2="${frontX - 9}" y2="${wheelY - 3}" stroke="#222" stroke-width="0.5" opacity="0.6"/>
+    <line x1="${frontX - 7}" y1="${hoodY + 1}" x2="${frontX - 7}" y2="${wheelY - 3}" stroke="#222" stroke-width="0.5" opacity="0.6"/>`;
+
+  // Спойлер для coupe/supercar
+  const spoiler = (bodyType === 'coupe' || bodyType === 'supercar')
+    ? `<path d="M${rearX + 2},${trunkY - 2} L${rearX + 10},${trunkY - 4} L${rearX + 12},${trunkY - 2}" fill="none" stroke="#000" stroke-width="0.8"/>`
+    : '';
+
+  // Зеркала
+  const mirrors = `<rect x="${frontX - 28}" y="${roofY + 3}" width="2.5" height="1.5" rx="0.3" fill="${color}" stroke="#000" stroke-width="0.3"/>`;
+
+  // Багажник на крыше для SUV
+  const roofRack = (bodyType === 'suv')
+    ? `<line x1="${rearX + 18}" y1="${roofY - 1}" x2="${frontX - 28}" y2="${roofY - 1}" stroke="#444" stroke-width="1"/>
+       <line x1="${rearX + 22}" y1="${roofY - 2.5}" x2="${frontX - 30}" y2="${roofY - 2.5}" stroke="#444" stroke-width="0.6"/>`
+    : '';
+
+  return `<svg class="car-svg" width="${width}" height="${h}" viewBox="0 0 75 34" xmlns="http://www.w3.org/2000/svg">
+    <path d="${bodyPath}" fill="${color}" stroke="#000" stroke-width="0.6" stroke-linejoin="round"/>
+    <path d="${glassPath}" fill="#1a1a24" stroke="#000" stroke-width="0.3" opacity="0.85"/>
+    ${doorLines}
+    ${shine}
+    ${headlight}
+    ${taillight}
+    ${grille}
+    ${plate}
+    ${spoiler}
+    ${mirrors}
+    ${roofRack}
+    ${wheel(wheelX1)}
+    ${wheel(wheelX2)}
+  </svg>`;
+}
+
 // ================== МОДАЛКИ ==================
 function showModal({ title, text, buttons, input }) {
   return new Promise((resolve) => {
@@ -547,111 +669,111 @@ const BOSS_REWARDS = {
 };
 
 const SALONS = [
-  { id: 'garage', cityId: 'ekb', name: 'Гаражные остатки', icon: '🧰', desc: 'Старые отечественные', minPrice: 5000, reqBossId: 0 },
-  { id: 'second', cityId: 'ekb', name: 'Вторичка', icon: '🚙', desc: 'Бюджетные иномарки и ВАЗы', minPrice: 30000, reqBossId: 0 },
-  { id: 'city', cityId: 'ekb', name: 'Городской поток', icon: '🏙', desc: 'Массовые иномарки 90-х', minPrice: 100000, reqBossId: 10 },
-  { id: 'tuning', cityId: 'spb', name: 'Мастерская-ателье', icon: '🔧', desc: 'Тюнингованные и редкие', minPrice: 300000, reqBossId: 30 },
-  { id: 'track', cityId: 'spb', name: 'Трассовые', icon: '🏁', desc: 'Спорт и мощность', minPrice: 1000000, reqBossId: 35 },
-  { id: 'prestige', cityId: 'spb', name: 'Престиж', icon: '💎', desc: 'Премиум-класс', minPrice: 2500000, reqBossId: 40 },
-  { id: 'chosen', cityId: 'msk', name: 'Избранные', icon: '👑', desc: 'Легенды улиц', minPrice: 5000000, reqBossId: 45 },
-  { id: 'club', cityId: 'msk', name: 'Закрытый клуб', icon: '🏎', desc: 'Гиперкары и экзотика', minPrice: 10000000, reqBossId: 55 }
+  { id: 'garage', cityId: 'ekb', name: 'Гаражные остатки', icon: '🧰', desc: 'Старые отечественные', minPrice: 5000, reqBossId: 0, multTuning: 1 },
+  { id: 'second', cityId: 'ekb', name: 'Вторичка', icon: '🚙', desc: 'Бюджетные иномарки и ВАЗы', minPrice: 30000, reqBossId: 0, multTuning: 1.5 },
+  { id: 'city', cityId: 'ekb', name: 'Городской поток', icon: '🏙', desc: 'Массовые иномарки 90-х', minPrice: 100000, reqBossId: 10, multTuning: 2 },
+  { id: 'tuning', cityId: 'spb', name: 'Мастерская-ателье', icon: '🔧', desc: 'Тюнингованные и редкие', minPrice: 300000, reqBossId: 30, multTuning: 3 },
+  { id: 'track', cityId: 'spb', name: 'Трассовые', icon: '🏁', desc: 'Спорт и мощность', minPrice: 1000000, reqBossId: 35, multTuning: 5 },
+  { id: 'prestige', cityId: 'spb', name: 'Престиж', icon: '💎', desc: 'Премиум-класс', minPrice: 2500000, reqBossId: 40, multTuning: 8 },
+  { id: 'chosen', cityId: 'msk', name: 'Избранные', icon: '👑', desc: 'Легенды улиц', minPrice: 5000000, reqBossId: 45, multTuning: 12 },
+  { id: 'club', cityId: 'msk', name: 'Закрытый клуб', icon: '🏎', desc: 'Гиперкары и экзотика', minPrice: 10000000, reqBossId: 55, multTuning: 20 }
 ];
 
 const CARS = [
-  { id: 'zaz968', name: 'ЗАЗ 968М', brand: 'ЗАЗ', salonId: 'garage', baseHp: 45, baseWeight: 950, drivetrain: 'RWD', baseAccel: 22.0, baseVmax: 120, baseBraking: 56, price: 3000 },
-  { id: 'moskvich408', name: 'Москвич 408', brand: 'Москвич', salonId: 'garage', baseHp: 50, baseWeight: 1250, drivetrain: 'RWD', baseAccel: 20.0, baseVmax: 135, baseBraking: 54, price: 4000 },
-  { id: 'vaz2101', name: 'ВАЗ 2101', brand: 'ВАЗ', salonId: 'garage', baseHp: 62, baseWeight: 1300, drivetrain: 'RWD', baseAccel: 18.0, baseVmax: 145, baseBraking: 52, price: 5000 },
-  { id: 'moskvich412', name: 'Москвич 412', brand: 'Москвич', salonId: 'garage', baseHp: 75, baseWeight: 1300, drivetrain: 'RWD', baseAccel: 16.0, baseVmax: 150, baseBraking: 50, price: 5000 },
-  { id: 'izh412', name: 'ИЖ 412', brand: 'ИЖ', salonId: 'garage', baseHp: 75, baseWeight: 1300, drivetrain: 'RWD', baseAccel: 16.5, baseVmax: 150, baseBraking: 51, price: 5000 },
-  { id: 'vaz2102', name: 'ВАЗ 2102', brand: 'ВАЗ', salonId: 'garage', baseHp: 64, baseWeight: 1350, drivetrain: 'RWD', baseAccel: 17.5, baseVmax: 148, baseBraking: 51, price: 5500 },
-  { id: 'vaz2103', name: 'ВАЗ 2103', brand: 'ВАЗ', salonId: 'garage', baseHp: 72, baseWeight: 1350, drivetrain: 'RWD', baseAccel: 16.5, baseVmax: 152, baseBraking: 50, price: 6000 },
-  { id: 'vaz2104', name: 'ВАЗ 2104', brand: 'ВАЗ', salonId: 'garage', baseHp: 72, baseWeight: 1400, drivetrain: 'RWD', baseAccel: 17.0, baseVmax: 150, baseBraking: 50, price: 6000 },
-  { id: 'moskvich2140', name: 'Москвич 2140', brand: 'Москвич', salonId: 'garage', baseHp: 75, baseWeight: 1280, drivetrain: 'RWD', baseAccel: 16.0, baseVmax: 152, baseBraking: 49, price: 6000 },
-  { id: 'vaz21053', name: 'ВАЗ 21053', brand: 'ВАЗ', salonId: 'garage', baseHp: 72, baseWeight: 1360, drivetrain: 'RWD', baseAccel: 16.8, baseVmax: 152, baseBraking: 50, price: 6500 },
-  { id: 'vaz2106', name: 'ВАЗ 2106', brand: 'ВАЗ', salonId: 'garage', baseHp: 76, baseWeight: 1350, drivetrain: 'RWD', baseAccel: 16.0, baseVmax: 155, baseBraking: 48, price: 7000 },
-  { id: 'vaz2107', name: 'ВАЗ 2107', brand: 'ВАЗ', salonId: 'garage', baseHp: 75, baseWeight: 1380, drivetrain: 'RWD', baseAccel: 16.5, baseVmax: 155, baseBraking: 49, price: 8000 },
-  { id: 'vaz21099', name: 'ВАЗ 21099', brand: 'ВАЗ', salonId: 'garage', baseHp: 70, baseWeight: 1150, drivetrain: 'FWD', baseAccel: 15.5, baseVmax: 160, baseBraking: 47, price: 9000 },
+  { id: 'zaz968', name: 'ЗАЗ 968М', brand: 'ЗАЗ', salonId: 'garage', bodyType: 'hatch', baseHp: 45, baseWeight: 950, drivetrain: 'RWD', baseAccel: 22.0, baseVmax: 120, baseBraking: 56, price: 3000 },
+  { id: 'moskvich408', name: 'Москвич 408', brand: 'Москвич', salonId: 'garage', bodyType: 'sedan', baseHp: 50, baseWeight: 1250, drivetrain: 'RWD', baseAccel: 20.0, baseVmax: 135, baseBraking: 54, price: 4000 },
+  { id: 'vaz2101', name: 'ВАЗ 2101', brand: 'ВАЗ', salonId: 'garage', bodyType: 'sedan', baseHp: 62, baseWeight: 1300, drivetrain: 'RWD', baseAccel: 18.0, baseVmax: 145, baseBraking: 52, price: 5000 },
+  { id: 'moskvich412', name: 'Москвич 412', brand: 'Москвич', salonId: 'garage', bodyType: 'sedan', baseHp: 75, baseWeight: 1300, drivetrain: 'RWD', baseAccel: 16.0, baseVmax: 150, baseBraking: 50, price: 5000 },
+  { id: 'izh412', name: 'ИЖ 412', brand: 'ИЖ', salonId: 'garage', bodyType: 'sedan', baseHp: 75, baseWeight: 1300, drivetrain: 'RWD', baseAccel: 16.5, baseVmax: 150, baseBraking: 51, price: 5000 },
+  { id: 'vaz2102', name: 'ВАЗ 2102', brand: 'ВАЗ', salonId: 'garage', bodyType: 'hatch', baseHp: 64, baseWeight: 1350, drivetrain: 'RWD', baseAccel: 17.5, baseVmax: 148, baseBraking: 51, price: 5500 },
+  { id: 'vaz2103', name: 'ВАЗ 2103', brand: 'ВАЗ', salonId: 'garage', bodyType: 'sedan', baseHp: 72, baseWeight: 1350, drivetrain: 'RWD', baseAccel: 16.5, baseVmax: 152, baseBraking: 50, price: 6000 },
+  { id: 'vaz2104', name: 'ВАЗ 2104', brand: 'ВАЗ', salonId: 'garage', bodyType: 'hatch', baseHp: 72, baseWeight: 1400, drivetrain: 'RWD', baseAccel: 17.0, baseVmax: 150, baseBraking: 50, price: 6000 },
+  { id: 'moskvich2140', name: 'Москвич 2140', brand: 'Москвич', salonId: 'garage', bodyType: 'sedan', baseHp: 75, baseWeight: 1280, drivetrain: 'RWD', baseAccel: 16.0, baseVmax: 152, baseBraking: 49, price: 6000 },
+  { id: 'vaz21053', name: 'ВАЗ 21053', brand: 'ВАЗ', salonId: 'garage', bodyType: 'sedan', baseHp: 72, baseWeight: 1360, drivetrain: 'RWD', baseAccel: 16.8, baseVmax: 152, baseBraking: 50, price: 6500 },
+  { id: 'vaz2106', name: 'ВАЗ 2106', brand: 'ВАЗ', salonId: 'garage', bodyType: 'sedan', baseHp: 76, baseWeight: 1350, drivetrain: 'RWD', baseAccel: 16.0, baseVmax: 155, baseBraking: 48, price: 7000 },
+  { id: 'vaz2107', name: 'ВАЗ 2107', brand: 'ВАЗ', salonId: 'garage', bodyType: 'sedan', baseHp: 75, baseWeight: 1380, drivetrain: 'RWD', baseAccel: 16.5, baseVmax: 155, baseBraking: 49, price: 8000 },
+  { id: 'vaz21099', name: 'ВАЗ 21099', brand: 'ВАЗ', salonId: 'garage', bodyType: 'sedan', baseHp: 70, baseWeight: 1150, drivetrain: 'FWD', baseAccel: 15.5, baseVmax: 160, baseBraking: 47, price: 9000 },
 
-  { id: 'matiz', name: 'Daewoo Matiz', brand: 'Daewoo', salonId: 'second', baseHp: 51, baseWeight: 850, drivetrain: 'FWD', baseAccel: 17.0, baseVmax: 145, baseBraking: 47, price: 30000 },
-  { id: 'symbol', name: 'Renault Symbol', brand: 'Renault', salonId: 'second', baseHp: 75, baseWeight: 1050, drivetrain: 'FWD', baseAccel: 14.5, baseVmax: 165, baseBraking: 45, price: 32000 },
-  { id: 'vaz2115', name: 'ВАЗ 2115', brand: 'ВАЗ', salonId: 'second', baseHp: 79, baseWeight: 1160, drivetrain: 'FWD', baseAccel: 14.8, baseVmax: 165, baseBraking: 45, price: 33000 },
-  { id: 'vaz2113', name: 'ВАЗ 2113', brand: 'ВАЗ', salonId: 'second', baseHp: 81, baseWeight: 1150, drivetrain: 'FWD', baseAccel: 14.5, baseVmax: 165, baseBraking: 45, price: 34000 },
-  { id: 'vaz2114', name: 'ВАЗ 2114', brand: 'ВАЗ', salonId: 'second', baseHp: 81, baseWeight: 1150, drivetrain: 'FWD', baseAccel: 14.5, baseVmax: 165, baseBraking: 45, price: 35000 },
-  { id: 'lanos', name: 'Daewoo Lanos', brand: 'Daewoo', salonId: 'second', baseHp: 90, baseWeight: 1050, drivetrain: 'FWD', baseAccel: 13.5, baseVmax: 170, baseBraking: 43, price: 35000 },
-  { id: 'vaz2111', name: 'ВАЗ 2111', brand: 'ВАЗ', salonId: 'second', baseHp: 90, baseWeight: 1220, drivetrain: 'FWD', baseAccel: 14.2, baseVmax: 170, baseBraking: 45, price: 36000 },
-  { id: 'vaz2110', name: 'ВАЗ 2110', brand: 'ВАЗ', salonId: 'second', baseHp: 90, baseWeight: 1180, drivetrain: 'RWD', baseAccel: 13.8, baseVmax: 172, baseBraking: 44, price: 37000 },
-  { id: 'kalina', name: 'ВАЗ Калина', brand: 'ВАЗ', salonId: 'second', baseHp: 82, baseWeight: 1120, drivetrain: 'FWD', baseAccel: 14.0, baseVmax: 170, baseBraking: 44, price: 38000 },
-  { id: 'vaz2112', name: 'ВАЗ 2112', brand: 'ВАЗ', salonId: 'second', baseHp: 92, baseWeight: 1180, drivetrain: 'RWD', baseAccel: 13.5, baseVmax: 175, baseBraking: 44, price: 40000 },
-  { id: 'nexia', name: 'Daewoo Nexia', brand: 'Daewoo', salonId: 'second', baseHp: 100, baseWeight: 1080, drivetrain: 'FWD', baseAccel: 12.5, baseVmax: 170, baseBraking: 42, price: 40000 },
-  { id: 'granta', name: 'ВАЗ Гранта', brand: 'ВАЗ', salonId: 'second', baseHp: 87, baseWeight: 1100, drivetrain: 'FWD', baseAccel: 13.0, baseVmax: 175, baseBraking: 43, price: 42000 },
-  { id: 'logan', name: 'Renault Logan', brand: 'Renault', salonId: 'second', baseHp: 82, baseWeight: 1150, drivetrain: 'FWD', baseAccel: 13.5, baseVmax: 170, baseBraking: 44, price: 45000 },
-  { id: 'prior', name: 'ВАЗ Приора', brand: 'ВАЗ', salonId: 'second', baseHp: 98, baseWeight: 1180, drivetrain: 'FWD', baseAccel: 12.5, baseVmax: 180, baseBraking: 43, price: 50000 },
+  { id: 'matiz', name: 'Daewoo Matiz', brand: 'Daewoo', salonId: 'second', bodyType: 'hatch', baseHp: 51, baseWeight: 850, drivetrain: 'FWD', baseAccel: 17.0, baseVmax: 145, baseBraking: 47, price: 30000 },
+  { id: 'symbol', name: 'Renault Symbol', brand: 'Renault', salonId: 'second', bodyType: 'sedan', baseHp: 75, baseWeight: 1050, drivetrain: 'FWD', baseAccel: 14.5, baseVmax: 165, baseBraking: 45, price: 32000 },
+  { id: 'vaz2115', name: 'ВАЗ 2115', brand: 'ВАЗ', salonId: 'second', bodyType: 'sedan', baseHp: 79, baseWeight: 1160, drivetrain: 'FWD', baseAccel: 14.8, baseVmax: 165, baseBraking: 45, price: 33000 },
+  { id: 'vaz2113', name: 'ВАЗ 2113', brand: 'ВАЗ', salonId: 'second', bodyType: 'hatch', baseHp: 81, baseWeight: 1150, drivetrain: 'FWD', baseAccel: 14.5, baseVmax: 165, baseBraking: 45, price: 34000 },
+  { id: 'vaz2114', name: 'ВАЗ 2114', brand: 'ВАЗ', salonId: 'second', bodyType: 'hatch', baseHp: 81, baseWeight: 1150, drivetrain: 'FWD', baseAccel: 14.5, baseVmax: 165, baseBraking: 45, price: 35000 },
+  { id: 'lanos', name: 'Daewoo Lanos', brand: 'Daewoo', salonId: 'second', bodyType: 'sedan', baseHp: 90, baseWeight: 1050, drivetrain: 'FWD', baseAccel: 13.5, baseVmax: 170, baseBraking: 43, price: 35000 },
+  { id: 'vaz2111', name: 'ВАЗ 2111', brand: 'ВАЗ', salonId: 'second', bodyType: 'hatch', baseHp: 90, baseWeight: 1220, drivetrain: 'FWD', baseAccel: 14.2, baseVmax: 170, baseBraking: 45, price: 36000 },
+  { id: 'vaz2110', name: 'ВАЗ 2110', brand: 'ВАЗ', salonId: 'second', bodyType: 'sedan', baseHp: 90, baseWeight: 1180, drivetrain: 'RWD', baseAccel: 13.8, baseVmax: 172, baseBraking: 44, price: 37000 },
+  { id: 'kalina', name: 'ВАЗ Калина', brand: 'ВАЗ', salonId: 'second', bodyType: 'hatch', baseHp: 82, baseWeight: 1120, drivetrain: 'FWD', baseAccel: 14.0, baseVmax: 170, baseBraking: 44, price: 38000 },
+  { id: 'vaz2112', name: 'ВАЗ 2112', brand: 'ВАЗ', salonId: 'second', bodyType: 'hatch', baseHp: 92, baseWeight: 1180, drivetrain: 'RWD', baseAccel: 13.5, baseVmax: 175, baseBraking: 44, price: 40000 },
+  { id: 'nexia', name: 'Daewoo Nexia', brand: 'Daewoo', salonId: 'second', bodyType: 'sedan', baseHp: 100, baseWeight: 1080, drivetrain: 'FWD', baseAccel: 12.5, baseVmax: 170, baseBraking: 42, price: 40000 },
+  { id: 'granta', name: 'ВАЗ Гранта', brand: 'ВАЗ', salonId: 'second', bodyType: 'sedan', baseHp: 87, baseWeight: 1100, drivetrain: 'FWD', baseAccel: 13.0, baseVmax: 175, baseBraking: 43, price: 42000 },
+  { id: 'logan', name: 'Renault Logan', brand: 'Renault', salonId: 'second', bodyType: 'sedan', baseHp: 82, baseWeight: 1150, drivetrain: 'FWD', baseAccel: 13.5, baseVmax: 170, baseBraking: 44, price: 45000 },
+  { id: 'prior', name: 'ВАЗ Приора', brand: 'ВАЗ', salonId: 'second', bodyType: 'sedan', baseHp: 98, baseWeight: 1180, drivetrain: 'FWD', baseAccel: 12.5, baseVmax: 180, baseBraking: 43, price: 50000 },
 
-  { id: 'getz', name: 'Hyundai Getz', brand: 'Hyundai', salonId: 'city', baseHp: 85, baseWeight: 1050, drivetrain: 'FWD', baseAccel: 13.5, baseVmax: 170, baseBraking: 44, price: 110000 },
-  { id: 'volga3102', name: 'ГАЗ Волга 3102', brand: 'ГАЗ', salonId: 'city', baseHp: 105, baseWeight: 1450, drivetrain: 'RWD', baseAccel: 14.0, baseVmax: 175, baseBraking: 46, price: 120000 },
-  { id: 'accent', name: 'Hyundai Accent', brand: 'Hyundai', salonId: 'city', baseHp: 102, baseWeight: 1080, drivetrain: 'FWD', baseAccel: 12.5, baseVmax: 175, baseBraking: 42, price: 130000 },
-  { id: 'focus1', name: 'Ford Focus I', brand: 'Ford', salonId: 'city', baseHp: 100, baseWeight: 1150, drivetrain: 'FWD', baseAccel: 12.5, baseVmax: 175, baseBraking: 43, price: 140000 },
-  { id: 'carina', name: 'Toyota Carina', brand: 'Toyota', salonId: 'city', baseHp: 105, baseWeight: 1150, drivetrain: 'FWD', baseAccel: 12.5, baseVmax: 180, baseBraking: 43, price: 140000 },
-  { id: 'almera', name: 'Nissan Almera Classic', brand: 'Nissan', salonId: 'city', baseHp: 98, baseWeight: 1150, drivetrain: 'FWD', baseAccel: 13.0, baseVmax: 175, baseBraking: 43, price: 150000 },
-  { id: 'astra', name: 'Opel Astra', brand: 'Opel', salonId: 'city', baseHp: 105, baseWeight: 1150, drivetrain: 'RWD', baseAccel: 12.0, baseVmax: 180, baseBraking: 43, price: 150000 },
-  { id: 'corolla', name: 'Toyota Corolla', brand: 'Toyota', salonId: 'city', baseHp: 110, baseWeight: 1120, drivetrain: 'RWD', baseAccel: 12.0, baseVmax: 180, baseBraking: 42, price: 160000 },
-  { id: 'lancer9', name: 'Mitsubishi Lancer 9', brand: 'Mitsubishi', salonId: 'city', baseHp: 115, baseWeight: 1200, drivetrain: 'AWD', baseAccel: 11.5, baseVmax: 185, baseBraking: 42, price: 170000 },
-  { id: 'civic', name: 'Honda Civic', brand: 'Honda', salonId: 'city', baseHp: 120, baseWeight: 1150, drivetrain: 'RWD', baseAccel: 11.0, baseVmax: 190, baseBraking: 41, price: 180000 },
+  { id: 'getz', name: 'Hyundai Getz', brand: 'Hyundai', salonId: 'city', bodyType: 'hatch', baseHp: 85, baseWeight: 1050, drivetrain: 'FWD', baseAccel: 13.5, baseVmax: 170, baseBraking: 44, price: 110000 },
+  { id: 'volga3102', name: 'ГАЗ Волга 3102', brand: 'ГАЗ', salonId: 'city', bodyType: 'sedan', baseHp: 105, baseWeight: 1450, drivetrain: 'RWD', baseAccel: 14.0, baseVmax: 175, baseBraking: 46, price: 120000 },
+  { id: 'accent', name: 'Hyundai Accent', brand: 'Hyundai', salonId: 'city', bodyType: 'sedan', baseHp: 102, baseWeight: 1080, drivetrain: 'FWD', baseAccel: 12.5, baseVmax: 175, baseBraking: 42, price: 130000 },
+  { id: 'focus1', name: 'Ford Focus I', brand: 'Ford', salonId: 'city', bodyType: 'sedan', baseHp: 100, baseWeight: 1150, drivetrain: 'FWD', baseAccel: 12.5, baseVmax: 175, baseBraking: 43, price: 140000 },
+  { id: 'carina', name: 'Toyota Carina', brand: 'Toyota', salonId: 'city', bodyType: 'sedan', baseHp: 105, baseWeight: 1150, drivetrain: 'FWD', baseAccel: 12.5, baseVmax: 180, baseBraking: 43, price: 140000 },
+  { id: 'almera', name: 'Nissan Almera Classic', brand: 'Nissan', salonId: 'city', bodyType: 'sedan', baseHp: 98, baseWeight: 1150, drivetrain: 'FWD', baseAccel: 13.0, baseVmax: 175, baseBraking: 43, price: 150000 },
+  { id: 'astra', name: 'Opel Astra', brand: 'Opel', salonId: 'city', bodyType: 'sedan', baseHp: 105, baseWeight: 1150, drivetrain: 'RWD', baseAccel: 12.0, baseVmax: 180, baseBraking: 43, price: 150000 },
+  { id: 'corolla', name: 'Toyota Corolla', brand: 'Toyota', salonId: 'city', bodyType: 'sedan', baseHp: 110, baseWeight: 1120, drivetrain: 'RWD', baseAccel: 12.0, baseVmax: 180, baseBraking: 42, price: 160000 },
+  { id: 'lancer9', name: 'Mitsubishi Lancer 9', brand: 'Mitsubishi', salonId: 'city', bodyType: 'sedan', baseHp: 115, baseWeight: 1200, drivetrain: 'AWD', baseAccel: 11.5, baseVmax: 185, baseBraking: 42, price: 170000 },
+  { id: 'civic', name: 'Honda Civic', brand: 'Honda', salonId: 'city', bodyType: 'sedan', baseHp: 120, baseWeight: 1150, drivetrain: 'RWD', baseAccel: 11.0, baseVmax: 190, baseBraking: 41, price: 180000 },
 
-  { id: 'lancer', name: 'Mitsubishi Lancer', brand: 'Mitsubishi', salonId: 'tuning', baseHp: 120, baseWeight: 1150, drivetrain: 'FWD', baseAccel: 11.0, baseVmax: 185, baseBraking: 41, price: 320000 },
-  { id: 'focus', name: 'Ford Focus', brand: 'Ford', salonId: 'tuning', baseHp: 125, baseWeight: 1180, drivetrain: 'FWD', baseAccel: 11.0, baseVmax: 190, baseBraking: 41, price: 340000 },
-  { id: 'golf', name: 'VW Golf', brand: 'Volkswagen', salonId: 'tuning', baseHp: 130, baseWeight: 1100, drivetrain: 'FWD', baseAccel: 10.5, baseVmax: 190, baseBraking: 40, price: 350000 },
-  { id: 'ceed', name: 'Kia Ceed', brand: 'Kia', salonId: 'tuning', baseHp: 135, baseWeight: 1200, drivetrain: 'FWD', baseAccel: 10.5, baseVmax: 195, baseBraking: 40, price: 370000 },
-  { id: 'primera', name: 'Nissan Primera', brand: 'Nissan', salonId: 'tuning', baseHp: 140, baseWeight: 1200, drivetrain: 'RWD', baseAccel: 10.5, baseVmax: 195, baseBraking: 40, price: 380000 },
-  { id: 'octavia', name: 'Skoda Octavia', brand: 'Skoda', salonId: 'tuning', baseHp: 140, baseWeight: 1250, drivetrain: 'RWD', baseAccel: 10.0, baseVmax: 195, baseBraking: 40, price: 390000 },
-  { id: 'passat', name: 'VW Passat B5', brand: 'Volkswagen', salonId: 'tuning', baseHp: 150, baseWeight: 1300, drivetrain: 'RWD', baseAccel: 10.0, baseVmax: 200, baseBraking: 40, price: 400000 },
-  { id: 'mazda3', name: 'Mazda 3', brand: 'Mazda', salonId: 'tuning', baseHp: 150, baseWeight: 1250, drivetrain: 'AWD', baseAccel: 9.5, baseVmax: 200, baseBraking: 39, price: 420000 },
-  { id: 'golf_gti', name: 'VW Golf GTI', brand: 'Volkswagen', salonId: 'tuning', baseHp: 200, baseWeight: 1150, drivetrain: 'AWD', baseAccel: 8.5, baseVmax: 210, baseBraking: 38, price: 500000 },
-  { id: 'focus_st', name: 'Ford Focus ST', brand: 'Ford', salonId: 'tuning', baseHp: 225, baseWeight: 1300, drivetrain: 'AWD', baseAccel: 8.0, baseVmax: 220, baseBraking: 37, price: 550000 },
+  { id: 'lancer', name: 'Mitsubishi Lancer', brand: 'Mitsubishi', salonId: 'tuning', bodyType: 'sedan', baseHp: 120, baseWeight: 1150, drivetrain: 'FWD', baseAccel: 11.0, baseVmax: 185, baseBraking: 41, price: 320000 },
+  { id: 'focus', name: 'Ford Focus', brand: 'Ford', salonId: 'tuning', bodyType: 'sedan', baseHp: 125, baseWeight: 1180, drivetrain: 'FWD', baseAccel: 11.0, baseVmax: 190, baseBraking: 41, price: 340000 },
+  { id: 'golf', name: 'VW Golf', brand: 'Volkswagen', salonId: 'tuning', bodyType: 'hatch', baseHp: 130, baseWeight: 1100, drivetrain: 'FWD', baseAccel: 10.5, baseVmax: 190, baseBraking: 40, price: 350000 },
+  { id: 'ceed', name: 'Kia Ceed', brand: 'Kia', salonId: 'tuning', bodyType: 'hatch', baseHp: 135, baseWeight: 1200, drivetrain: 'FWD', baseAccel: 10.5, baseVmax: 195, baseBraking: 40, price: 370000 },
+  { id: 'primera', name: 'Nissan Primera', brand: 'Nissan', salonId: 'tuning', bodyType: 'sedan', baseHp: 140, baseWeight: 1200, drivetrain: 'RWD', baseAccel: 10.5, baseVmax: 195, baseBraking: 40, price: 380000 },
+  { id: 'octavia', name: 'Skoda Octavia', brand: 'Skoda', salonId: 'tuning', bodyType: 'sedan', baseHp: 140, baseWeight: 1250, drivetrain: 'RWD', baseAccel: 10.0, baseVmax: 195, baseBraking: 40, price: 390000 },
+  { id: 'passat', name: 'VW Passat B5', brand: 'Volkswagen', salonId: 'tuning', bodyType: 'sedan', baseHp: 150, baseWeight: 1300, drivetrain: 'RWD', baseAccel: 10.0, baseVmax: 200, baseBraking: 40, price: 400000 },
+  { id: 'mazda3', name: 'Mazda 3', brand: 'Mazda', salonId: 'tuning', bodyType: 'hatch', baseHp: 150, baseWeight: 1250, drivetrain: 'AWD', baseAccel: 9.5, baseVmax: 200, baseBraking: 39, price: 420000 },
+  { id: 'golf_gti', name: 'VW Golf GTI', brand: 'Volkswagen', salonId: 'tuning', bodyType: 'hatch', baseHp: 200, baseWeight: 1150, drivetrain: 'AWD', baseAccel: 8.5, baseVmax: 210, baseBraking: 38, price: 500000 },
+  { id: 'focus_st', name: 'Ford Focus ST', brand: 'Ford', salonId: 'tuning', bodyType: 'hatch', baseHp: 225, baseWeight: 1300, drivetrain: 'AWD', baseAccel: 8.0, baseVmax: 220, baseBraking: 37, price: 550000 },
 
-  { id: 'bmw_e36', name: 'BMW E36', brand: 'BMW', salonId: 'track', baseHp: 192, baseWeight: 1300, drivetrain: 'RWD', baseAccel: 7.5, baseVmax: 230, baseBraking: 37, price: 1100000 },
-  { id: 'impreza', name: 'Subaru Impreza WRX', brand: 'Subaru', salonId: 'track', baseHp: 218, baseWeight: 1350, drivetrain: 'AWD', baseAccel: 6.5, baseVmax: 230, baseBraking: 36, price: 1200000 },
-  { id: 'rx8', name: 'Mazda RX-8', brand: 'Mazda', salonId: 'track', baseHp: 231, baseWeight: 1300, drivetrain: 'RWD', baseAccel: 6.4, baseVmax: 240, baseBraking: 35, price: 1250000 },
-  { id: 'audi_tt', name: 'Audi TT', brand: 'Audi', salonId: 'track', baseHp: 225, baseWeight: 1300, drivetrain: 'AWD', baseAccel: 6.0, baseVmax: 240, baseBraking: 35, price: 1250000 },
-  { id: 's2000', name: 'Honda S2000', brand: 'Honda', salonId: 'track', baseHp: 240, baseWeight: 1250, drivetrain: 'RWD', baseAccel: 6.2, baseVmax: 240, baseBraking: 35, price: 1300000 },
-  { id: '350z', name: 'Nissan 350Z', brand: 'Nissan', salonId: 'track', baseHp: 280, baseWeight: 1450, drivetrain: 'RWD', baseAccel: 5.8, baseVmax: 250, baseBraking: 34, price: 1350000 },
-  { id: 'bmw_e46', name: 'BMW E46', brand: 'BMW', salonId: 'track', baseHp: 231, baseWeight: 1350, drivetrain: 'RWD', baseAccel: 6.5, baseVmax: 240, baseBraking: 36, price: 1400000 },
-  { id: 'evo', name: 'Mitsubishi Evolution', brand: 'Mitsubishi', salonId: 'track', baseHp: 280, baseWeight: 1400, drivetrain: 'AWD', baseAccel: 5.5, baseVmax: 240, baseBraking: 34, price: 1500000 },
-  { id: 'sti', name: 'Subaru Impreza STI', brand: 'Subaru', salonId: 'track', baseHp: 300, baseWeight: 1400, drivetrain: 'AWD', baseAccel: 5.2, baseVmax: 245, baseBraking: 34, price: 1600000 },
-  { id: 'evo_x', name: 'Mitsubishi Evo X', brand: 'Mitsubishi', salonId: 'track', baseHp: 295, baseWeight: 1450, drivetrain: 'AWD', baseAccel: 5.0, baseVmax: 245, baseBraking: 34, price: 1700000 },
+  { id: 'bmw_e36', name: 'BMW E36', brand: 'BMW', salonId: 'track', bodyType: 'coupe', baseHp: 192, baseWeight: 1300, drivetrain: 'RWD', baseAccel: 7.5, baseVmax: 230, baseBraking: 37, price: 1100000 },
+  { id: 'impreza', name: 'Subaru Impreza WRX', brand: 'Subaru', salonId: 'track', bodyType: 'sedan', baseHp: 218, baseWeight: 1350, drivetrain: 'AWD', baseAccel: 6.5, baseVmax: 230, baseBraking: 36, price: 1200000 },
+  { id: 'rx8', name: 'Mazda RX-8', brand: 'Mazda', salonId: 'track', bodyType: 'coupe', baseHp: 231, baseWeight: 1300, drivetrain: 'RWD', baseAccel: 6.4, baseVmax: 240, baseBraking: 35, price: 1250000 },
+  { id: 'audi_tt', name: 'Audi TT', brand: 'Audi', salonId: 'track', bodyType: 'coupe', baseHp: 225, baseWeight: 1300, drivetrain: 'AWD', baseAccel: 6.0, baseVmax: 240, baseBraking: 35, price: 1250000 },
+  { id: 's2000', name: 'Honda S2000', brand: 'Honda', salonId: 'track', bodyType: 'coupe', baseHp: 240, baseWeight: 1250, drivetrain: 'RWD', baseAccel: 6.2, baseVmax: 240, baseBraking: 35, price: 1300000 },
+  { id: '350z', name: 'Nissan 350Z', brand: 'Nissan', salonId: 'track', bodyType: 'coupe', baseHp: 280, baseWeight: 1450, drivetrain: 'RWD', baseAccel: 5.8, baseVmax: 250, baseBraking: 34, price: 1350000 },
+  { id: 'bmw_e46', name: 'BMW E46', brand: 'BMW', salonId: 'track', bodyType: 'coupe', baseHp: 231, baseWeight: 1350, drivetrain: 'RWD', baseAccel: 6.5, baseVmax: 240, baseBraking: 36, price: 1400000 },
+  { id: 'evo', name: 'Mitsubishi Evolution', brand: 'Mitsubishi', salonId: 'track', bodyType: 'sedan', baseHp: 280, baseWeight: 1400, drivetrain: 'AWD', baseAccel: 5.5, baseVmax: 240, baseBraking: 34, price: 1500000 },
+  { id: 'sti', name: 'Subaru Impreza STI', brand: 'Subaru', salonId: 'track', bodyType: 'sedan', baseHp: 300, baseWeight: 1400, drivetrain: 'AWD', baseAccel: 5.2, baseVmax: 245, baseBraking: 34, price: 1600000 },
+  { id: 'evo_x', name: 'Mitsubishi Evo X', brand: 'Mitsubishi', salonId: 'track', bodyType: 'sedan', baseHp: 295, baseWeight: 1450, drivetrain: 'AWD', baseAccel: 5.0, baseVmax: 245, baseBraking: 34, price: 1700000 },
 
-  { id: 'infiniti_g35', name: 'Infiniti G35', brand: 'Infiniti', salonId: 'prestige', baseHp: 260, baseWeight: 1550, drivetrain: 'RWD', baseAccel: 6.0, baseVmax: 250, baseBraking: 34, price: 2600000 },
-  { id: 'lexus_is', name: 'Lexus IS', brand: 'Lexus', salonId: 'prestige', baseHp: 230, baseWeight: 1500, drivetrain: 'RWD', baseAccel: 6.5, baseVmax: 235, baseBraking: 36, price: 2700000 },
-  { id: 'audi_a4', name: 'Audi A4', brand: 'Audi', salonId: 'prestige', baseHp: 220, baseWeight: 1400, drivetrain: 'FWD', baseAccel: 6.8, baseVmax: 240, baseBraking: 36, price: 2800000 },
-  { id: 'mercedes_c', name: 'Mercedes C-Class', brand: 'Mercedes', salonId: 'prestige', baseHp: 220, baseWeight: 1450, drivetrain: 'AWD', baseAccel: 6.5, baseVmax: 240, baseBraking: 36, price: 2900000 },
-  { id: 'boxster', name: 'Porsche Boxster', brand: 'Porsche', salonId: 'prestige', baseHp: 250, baseWeight: 1350, drivetrain: 'RWD', baseAccel: 5.9, baseVmax: 250, baseBraking: 34, price: 3000000 },
-  { id: 'skyline', name: 'Nissan Skyline', brand: 'Nissan', salonId: 'prestige', baseHp: 280, baseWeight: 1400, drivetrain: 'AWD', baseAccel: 5.5, baseVmax: 250, baseBraking: 34, price: 3200000 },
-  { id: 'cayman', name: 'Porsche Cayman', brand: 'Porsche', salonId: 'prestige', baseHp: 265, baseWeight: 1350, drivetrain: 'AWD', baseAccel: 5.8, baseVmax: 250, baseBraking: 34, price: 3300000 },
-  { id: 'bmw_e46_m3', name: 'BMW E46 M3', brand: 'BMW', salonId: 'prestige', baseHp: 343, baseWeight: 1495, drivetrain: 'RWD', baseAccel: 5.2, baseVmax: 260, baseBraking: 33, price: 3500000 },
-  { id: 'audi_s4', name: 'Audi S4', brand: 'Audi', salonId: 'prestige', baseHp: 333, baseWeight: 1500, drivetrain: 'AWD', baseAccel: 5.1, baseVmax: 250, baseBraking: 33, price: 3800000 },
-  { id: 'bmw_e39_m5', name: 'BMW E39 M5', brand: 'BMW', salonId: 'prestige', baseHp: 400, baseWeight: 1650, drivetrain: 'AWD', baseAccel: 5.3, baseVmax: 260, baseBraking: 33, price: 4000000 },
+  { id: 'infiniti_g35', name: 'Infiniti G35', brand: 'Infiniti', salonId: 'prestige', bodyType: 'sedan', baseHp: 260, baseWeight: 1550, drivetrain: 'RWD', baseAccel: 6.0, baseVmax: 250, baseBraking: 34, price: 2600000 },
+  { id: 'lexus_is', name: 'Lexus IS', brand: 'Lexus', salonId: 'prestige', bodyType: 'sedan', baseHp: 230, baseWeight: 1500, drivetrain: 'RWD', baseAccel: 6.5, baseVmax: 235, baseBraking: 36, price: 2700000 },
+  { id: 'audi_a4', name: 'Audi A4', brand: 'Audi', salonId: 'prestige', bodyType: 'sedan', baseHp: 220, baseWeight: 1400, drivetrain: 'FWD', baseAccel: 6.8, baseVmax: 240, baseBraking: 36, price: 2800000 },
+  { id: 'mercedes_c', name: 'Mercedes C-Class', brand: 'Mercedes', salonId: 'prestige', bodyType: 'sedan', baseHp: 220, baseWeight: 1450, drivetrain: 'AWD', baseAccel: 6.5, baseVmax: 240, baseBraking: 36, price: 2900000 },
+  { id: 'boxster', name: 'Porsche Boxster', brand: 'Porsche', salonId: 'prestige', bodyType: 'coupe', baseHp: 250, baseWeight: 1350, drivetrain: 'RWD', baseAccel: 5.9, baseVmax: 250, baseBraking: 34, price: 3000000 },
+  { id: 'skyline', name: 'Nissan Skyline', brand: 'Nissan', salonId: 'prestige', bodyType: 'coupe', baseHp: 280, baseWeight: 1400, drivetrain: 'AWD', baseAccel: 5.5, baseVmax: 250, baseBraking: 34, price: 3200000 },
+  { id: 'cayman', name: 'Porsche Cayman', brand: 'Porsche', salonId: 'prestige', bodyType: 'coupe', baseHp: 265, baseWeight: 1350, drivetrain: 'AWD', baseAccel: 5.8, baseVmax: 250, baseBraking: 34, price: 3300000 },
+  { id: 'bmw_e46_m3', name: 'BMW E46 M3', brand: 'BMW', salonId: 'prestige', bodyType: 'coupe', baseHp: 343, baseWeight: 1495, drivetrain: 'RWD', baseAccel: 5.2, baseVmax: 260, baseBraking: 33, price: 3500000 },
+  { id: 'audi_s4', name: 'Audi S4', brand: 'Audi', salonId: 'prestige', bodyType: 'sedan', baseHp: 333, baseWeight: 1500, drivetrain: 'AWD', baseAccel: 5.1, baseVmax: 250, baseBraking: 33, price: 3800000 },
+  { id: 'bmw_e39_m5', name: 'BMW E39 M5', brand: 'BMW', salonId: 'prestige', bodyType: 'sedan', baseHp: 400, baseWeight: 1650, drivetrain: 'AWD', baseAccel: 5.3, baseVmax: 260, baseBraking: 33, price: 4000000 },
 
-  { id: 'chaser', name: 'Toyota Chaser', brand: 'Toyota', salonId: 'chosen', baseHp: 280, baseWeight: 1500, drivetrain: 'RWD', baseAccel: 5.5, baseVmax: 250, baseBraking: 34, price: 5200000 },
-  { id: 'skyline_r32', name: 'Nissan Skyline R32', brand: 'Nissan', salonId: 'chosen', baseHp: 280, baseWeight: 1430, drivetrain: 'AWD', baseAccel: 5.2, baseVmax: 250, baseBraking: 34, price: 5300000 },
-  { id: 'supra', name: 'Toyota Supra', brand: 'Toyota', salonId: 'chosen', baseHp: 326, baseWeight: 1550, drivetrain: 'RWD', baseAccel: 5.1, baseVmax: 260, baseBraking: 34, price: 5500000 },
-  { id: 'gtr34', name: 'Nissan GT-R R34', brand: 'Nissan', salonId: 'chosen', baseHp: 280, baseWeight: 1560, drivetrain: 'AWD', baseAccel: 5.0, baseVmax: 260, baseBraking: 33, price: 6000000 },
-  { id: 'nsx', name: 'Honda NSX', brand: 'Honda', salonId: 'chosen', baseHp: 280, baseWeight: 1370, drivetrain: 'RWD', baseAccel: 5.5, baseVmax: 260, baseBraking: 34, price: 5800000 },
-  { id: 'gtr33', name: 'Nissan GT-R R33', brand: 'Nissan', salonId: 'chosen', baseHp: 280, baseWeight: 1550, drivetrain: 'AWD', baseAccel: 5.1, baseVmax: 255, baseBraking: 34, price: 5500000 },
-  { id: 'porsche911', name: 'Porsche 911', brand: 'Porsche', salonId: 'chosen', baseHp: 350, baseWeight: 1400, drivetrain: 'AWD', baseAccel: 4.8, baseVmax: 270, baseBraking: 32, price: 6500000 },
-  { id: 'camaro', name: 'Chevrolet Camaro', brand: 'Chevrolet', salonId: 'chosen', baseHp: 400, baseWeight: 1600, drivetrain: 'RWD', baseAccel: 4.8, baseVmax: 270, baseBraking: 33, price: 6800000 },
-  { id: 'mustang', name: 'Ford Mustang', brand: 'Ford', salonId: 'chosen', baseHp: 420, baseWeight: 1650, drivetrain: 'RWD', baseAccel: 4.7, baseVmax: 275, baseBraking: 33, price: 6900000 },
-  { id: 'viper', name: 'Dodge Viper', brand: 'Dodge', salonId: 'chosen', baseHp: 400, baseWeight: 1550, drivetrain: 'AWD', baseAccel: 4.5, baseVmax: 280, baseBraking: 32, price: 7000000 },
+  { id: 'chaser', name: 'Toyota Chaser', brand: 'Toyota', salonId: 'chosen', bodyType: 'sedan', baseHp: 280, baseWeight: 1500, drivetrain: 'RWD', baseAccel: 5.5, baseVmax: 250, baseBraking: 34, price: 5200000 },
+  { id: 'skyline_r32', name: 'Nissan Skyline R32', brand: 'Nissan', salonId: 'chosen', bodyType: 'coupe', baseHp: 280, baseWeight: 1430, drivetrain: 'AWD', baseAccel: 5.2, baseVmax: 250, baseBraking: 34, price: 5300000 },
+  { id: 'supra', name: 'Toyota Supra', brand: 'Toyota', salonId: 'chosen', bodyType: 'coupe', baseHp: 326, baseWeight: 1550, drivetrain: 'RWD', baseAccel: 5.1, baseVmax: 260, baseBraking: 34, price: 5500000 },
+  { id: 'gtr34', name: 'Nissan GT-R R34', brand: 'Nissan', salonId: 'chosen', bodyType: 'coupe', baseHp: 280, baseWeight: 1560, drivetrain: 'AWD', baseAccel: 5.0, baseVmax: 260, baseBraking: 33, price: 6000000 },
+  { id: 'nsx', name: 'Honda NSX', brand: 'Honda', salonId: 'chosen', bodyType: 'supercar', baseHp: 280, baseWeight: 1370, drivetrain: 'RWD', baseAccel: 5.5, baseVmax: 260, baseBraking: 34, price: 5800000 },
+  { id: 'gtr33', name: 'Nissan GT-R R33', brand: 'Nissan', salonId: 'chosen', bodyType: 'coupe', baseHp: 280, baseWeight: 1550, drivetrain: 'AWD', baseAccel: 5.1, baseVmax: 255, baseBraking: 34, price: 5500000 },
+  { id: 'porsche911', name: 'Porsche 911', brand: 'Porsche', salonId: 'chosen', bodyType: 'supercar', baseHp: 350, baseWeight: 1400, drivetrain: 'AWD', baseAccel: 4.8, baseVmax: 270, baseBraking: 32, price: 6500000 },
+  { id: 'camaro', name: 'Chevrolet Camaro', brand: 'Chevrolet', salonId: 'chosen', bodyType: 'coupe', baseHp: 400, baseWeight: 1600, drivetrain: 'RWD', baseAccel: 4.8, baseVmax: 270, baseBraking: 33, price: 6800000 },
+  { id: 'mustang', name: 'Ford Mustang', brand: 'Ford', salonId: 'chosen', bodyType: 'coupe', baseHp: 420, baseWeight: 1650, drivetrain: 'RWD', baseAccel: 4.7, baseVmax: 275, baseBraking: 33, price: 6900000 },
+  { id: 'viper', name: 'Dodge Viper', brand: 'Dodge', salonId: 'chosen', bodyType: 'supercar', baseHp: 400, baseWeight: 1550, drivetrain: 'AWD', baseAccel: 4.5, baseVmax: 280, baseBraking: 32, price: 7000000 },
 
-  { id: 'corvette', name: 'Chevrolet Corvette', brand: 'Chevrolet', salonId: 'club', baseHp: 400, baseWeight: 1500, drivetrain: 'RWD', baseAccel: 4.5, baseVmax: 280, baseBraking: 32, price: 11000000 },
-  { id: 'porsche911t', name: 'Porsche 911 Turbo', brand: 'Porsche', salonId: 'club', baseHp: 450, baseWeight: 1550, drivetrain: 'AWD', baseAccel: 4.0, baseVmax: 290, baseBraking: 31, price: 13000000 },
-  { id: 'gtr35', name: 'Nissan GT-R R35', brand: 'Nissan', salonId: 'club', baseHp: 485, baseWeight: 1750, drivetrain: 'AWD', baseAccel: 3.8, baseVmax: 300, baseBraking: 31, price: 14000000 },
-  { id: 'huracan', name: 'Lamborghini Huracan', brand: 'Lamborghini', salonId: 'club', baseHp: 610, baseWeight: 1422, drivetrain: 'AWD', baseAccel: 3.2, baseVmax: 325, baseBraking: 29, price: 22000000 },
-  { id: 'aventador', name: 'Lamborghini Aventador', brand: 'Lamborghini', salonId: 'club', baseHp: 700, baseWeight: 1575, drivetrain: 'AWD', baseAccel: 3.0, baseVmax: 330, baseBraking: 29, price: 24000000 },
-  { id: 'laferrari', name: 'Ferrari LaFerrari', brand: 'Ferrari', salonId: 'club', baseHp: 800, baseWeight: 1585, drivetrain: 'RWD', baseAccel: 2.9, baseVmax: 350, baseBraking: 29, price: 25000000 },
-  { id: 'mclaren720', name: 'McLaren 720S', brand: 'McLaren', salonId: 'club', baseHp: 720, baseWeight: 1419, drivetrain: 'AWD', baseAccel: 2.9, baseVmax: 341, baseBraking: 28, price: 26000000 },
-  { id: 'pagani', name: 'Pagani Huayra', brand: 'Pagani', salonId: 'club', baseHp: 750, baseWeight: 1350, drivetrain: 'RWD', baseAccel: 2.8, baseVmax: 350, baseBraking: 28, price: 28000000 },
-  { id: 'bugatti_chiron', name: 'Bugatti Chiron', brand: 'Bugatti', salonId: 'club', baseHp: 1500, baseWeight: 1995, drivetrain: 'AWD', baseAccel: 2.4, baseVmax: 420, baseBraking: 27, price: 30000000 },
-  { id: 'koenigsegg', name: 'Koenigsegg Jesko', brand: 'Koenigsegg', salonId: 'club', baseHp: 1600, baseWeight: 1320, drivetrain: 'RWD', baseAccel: 2.5, baseVmax: 450, baseBraking: 27, price: 32000000 }
+  { id: 'corvette', name: 'Chevrolet Corvette', brand: 'Chevrolet', salonId: 'club', bodyType: 'supercar', baseHp: 400, baseWeight: 1500, drivetrain: 'RWD', baseAccel: 4.5, baseVmax: 280, baseBraking: 32, price: 11000000 },
+  { id: 'porsche911t', name: 'Porsche 911 Turbo', brand: 'Porsche', salonId: 'club', bodyType: 'supercar', baseHp: 450, baseWeight: 1550, drivetrain: 'AWD', baseAccel: 4.0, baseVmax: 290, baseBraking: 31, price: 13000000 },
+  { id: 'gtr35', name: 'Nissan GT-R R35', brand: 'Nissan', salonId: 'club', bodyType: 'supercar', baseHp: 485, baseWeight: 1750, drivetrain: 'AWD', baseAccel: 3.8, baseVmax: 300, baseBraking: 31, price: 14000000 },
+  { id: 'huracan', name: 'Lamborghini Huracan', brand: 'Lamborghini', salonId: 'club', bodyType: 'supercar', baseHp: 610, baseWeight: 1422, drivetrain: 'AWD', baseAccel: 3.2, baseVmax: 325, baseBraking: 29, price: 22000000 },
+  { id: 'aventador', name: 'Lamborghini Aventador', brand: 'Lamborghini', salonId: 'club', bodyType: 'supercar', baseHp: 700, baseWeight: 1575, drivetrain: 'AWD', baseAccel: 3.0, baseVmax: 330, baseBraking: 29, price: 24000000 },
+  { id: 'laferrari', name: 'Ferrari LaFerrari', brand: 'Ferrari', salonId: 'club', bodyType: 'supercar', baseHp: 800, baseWeight: 1585, drivetrain: 'RWD', baseAccel: 2.9, baseVmax: 350, baseBraking: 29, price: 25000000 },
+  { id: 'mclaren720', name: 'McLaren 720S', brand: 'McLaren', salonId: 'club', bodyType: 'supercar', baseHp: 720, baseWeight: 1419, drivetrain: 'AWD', baseAccel: 2.9, baseVmax: 341, baseBraking: 28, price: 26000000 },
+  { id: 'pagani', name: 'Pagani Huayra', brand: 'Pagani', salonId: 'club', bodyType: 'supercar', baseHp: 750, baseWeight: 1350, drivetrain: 'RWD', baseAccel: 2.8, baseVmax: 350, baseBraking: 28, price: 28000000 },
+  { id: 'bugatti_chiron', name: 'Bugatti Chiron', brand: 'Bugatti', salonId: 'club', bodyType: 'supercar', baseHp: 1500, baseWeight: 1995, drivetrain: 'AWD', baseAccel: 2.4, baseVmax: 420, baseBraking: 27, price: 30000000 },
+  { id: 'koenigsegg', name: 'Koenigsegg Jesko', brand: 'Koenigsegg', salonId: 'club', bodyType: 'supercar', baseHp: 1600, baseWeight: 1320, drivetrain: 'RWD', baseAccel: 2.5, baseVmax: 450, baseBraking: 27, price: 32000000 }
 ];
 
 const CATEGORIES = [
@@ -659,7 +781,8 @@ const CATEGORIES = [
   { id: 'suspension', name: 'Подвеска', icon: '🛠', desc: 'Пружины, амортизаторы, занижение', active: true },
   { id: 'brakes', name: 'Тормоза', icon: '🛑', desc: 'Диски, колодки, суппорты', active: true },
   { id: 'body', name: 'Кузов', icon: '🎨', desc: 'Обвес, спойлер, облегчение', active: true },
-  { id: 'swap', name: 'Свап двигателя', icon: '🔄', desc: 'Уникальные свапы V8 / 2JZ / RB26 / LS7', active: true }
+  { id: 'swap', name: 'Свап двигателя', icon: '🔄', desc: 'Уникальные свапы V8 / 2JZ / RB26 / LS7', active: true },
+  { id: 'color', name: 'Цвет', icon: '🌈', desc: 'Покраска кузова', active: true }
 ];
 
 const ENGINE_LEVELS = [
@@ -701,6 +824,17 @@ const SWAPS = [
   { id: 'swap_ls', name: 'Свап LS7', hp: 400, weight: 45, price: 900000, minLevel: 15 }
 ];
 
+const COLORS = [
+  { id: 'violet', name: 'Фиолетовый', hex: '#b967ff' },
+  { id: 'red', name: 'Красный', hex: '#ff3b3b' },
+  { id: 'blue', name: 'Синий', hex: '#3b6bff' },
+  { id: 'green', name: 'Зелёный', hex: '#3bff6b' },
+  { id: 'yellow', name: 'Жёлтый', hex: '#ffd700' },
+  { id: 'orange', name: 'Оранжевый', hex: '#ff8c3b' },
+  { id: 'white', name: 'Белый', hex: '#e8e0f0' },
+  { id: 'black', name: 'Чёрный', hex: '#1a1a1a' }
+];
+
 const OPPONENTS = [];
 for (let i = 1; i <= 60; i++) {
   let district = null;
@@ -740,6 +874,7 @@ let ownedCars = [];
 let currentCarId = null;
 let tuningByCar = {};
 let swapsByCar = {};
+let colorsByCar = {};
 let currentPartCategory = null;
 let maxDefeatedOpponent = 0;
 let currentCity = 'ekb';
@@ -779,7 +914,7 @@ const SAVE_KEY = 'nvl_nacre_save_v2';
 
 function collectSave() {
   return {
-    balance, ownedCars, currentCarId, tuningByCar, swapsByCar,
+    balance, ownedCars, currentCarId, tuningByCar, swapsByCar, colorsByCar,
     maxDefeatedOpponent, currentCity, currentDistrict,
     lastDailyClaim, questProgress, questsCompleted, player, rewardedLevels,
     bossRewardsClaimed, permanentBonuses, freeEngineAvailable
@@ -792,6 +927,7 @@ function applySave(d) {
   currentCarId = d.currentCarId ?? currentCarId;
   tuningByCar = d.tuningByCar ?? tuningByCar;
   swapsByCar = d.swapsByCar ?? swapsByCar;
+  colorsByCar = d.colorsByCar ?? colorsByCar;
   maxDefeatedOpponent = d.maxDefeatedOpponent ?? maxDefeatedOpponent;
   currentCity = d.currentCity ?? currentCity;
   currentDistrict = d.currentDistrict ?? currentDistrict;
@@ -926,6 +1062,7 @@ async function resetProgress() {
   currentCarId = null;
   tuningByCar = {};
   swapsByCar = {};
+  colorsByCar = {};
   currentPartCategory = null;
   maxDefeatedOpponent = 0;
   currentCity = 'ekb';
@@ -1005,15 +1142,34 @@ function getTuningSpent(carId) {
   ensureTuning(carId);
   const t = tuningByCar[carId];
   let sum = 0;
-  for (let i = 0; i < t.engine; i++) sum += ENGINE_LEVELS[i].price;
-  for (let i = 0; i < t.suspension; i++) sum += SUSPENSION_LEVELS[i].price;
-  for (let i = 0; i < t.brakes; i++) sum += BRAKES_LEVELS[i].price;
-  for (let i = 0; i < t.body; i++) sum += BODY_LEVELS[i].price;
+  for (let i = 0; i < t.engine; i++) sum += getTuningPrice(ENGINE_LEVELS[i].price, carId);
+  for (let i = 0; i < t.suspension; i++) sum += getTuningPrice(SUSPENSION_LEVELS[i].price, carId);
+  for (let i = 0; i < t.brakes; i++) sum += getTuningPrice(BRAKES_LEVELS[i].price, carId);
+  for (let i = 0; i < t.body; i++) sum += getTuningPrice(BODY_LEVELS[i].price, carId);
   if (swapsByCar[carId]) {
     const swap = SWAPS.find(s => s.id === swapsByCar[carId]);
-    if (swap) sum += swap.price;
+    if (swap) sum += getTuningPrice(swap.price, carId);
   }
   return sum;
+}
+
+function getTuningPrice(basePrice, carId) {
+  const car = CARS.find(c => c.id === carId);
+  if (!car) return basePrice;
+  const salon = SALONS.find(s => s.id === car.salonId);
+  const mult = salon?.multTuning || 1;
+  return Math.round(basePrice * mult);
+}
+
+function getPaintPrice(carId) {
+  const car = CARS.find(c => c.id === carId);
+  if (!car) return 10000;
+  const tuningSpent = getTuningSpent(carId);
+  return Math.round((car.price + tuningSpent) * 0.1);
+}
+
+function getCarColor(carId) {
+  return colorsByCar[carId] || 'violet';
 }
 
 // ================== ТЕКУЩАЯ МАШИНА ==================
@@ -1023,10 +1179,12 @@ function renderCarBanners() {
   banners.forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
-    if (!car) { el.textContent = '🚗 Машина не выбрана'; }
+    if (!car) { el.innerHTML = '🚗 Машина не выбрана'; }
     else {
       const s = getCurrentStats();
-      el.textContent = `🚗 ${car.name} · ${s.hp} л.с. · 0-100: ${s.accel}с · ${s.vmax} км/ч`;
+      const colorId = getCarColor(currentCarId);
+      const color = COLORS.find(c => c.id === colorId)?.hex || '#b967ff';
+      el.innerHTML = `${carSvg(car.bodyType, color, 50)} <span>${car.name} · ${s.hp} л.с. · 0-100: ${s.accel}с · ${s.vmax} км/ч</span>`;
     }
   });
 }
@@ -1118,11 +1276,18 @@ function renderGarage() {
     const swap = swapId ? SWAPS.find(s => s.id === swapId) : null;
     const tuningSpent = getTuningSpent(id);
     const refund = Math.round((car.price + tuningSpent) * 0.5);
+    const colorId = getCarColor(id);
+    const color = COLORS.find(c => c.id === colorId)?.hex || '#b967ff';
     const div = document.createElement('div');
     div.className = 'car-card' + (isCurrent ? ' active' : '');
     div.innerHTML = `
-      <h3>${car.name} ${isCurrent ? '✔' : ''}</h3>
-      <p>Бренд: ${car.brand} · Привод: ${car.drivetrain}${swap ? ' · ' + swap.name : ''}</p>
+      <div style="display:flex;align-items:center;gap:10px">
+        ${carSvg(car.bodyType, color, 60)}
+        <div>
+          <h3>${car.name} ${isCurrent ? '✔' : ''}</h3>
+          <p>Бренд: ${car.brand} · Привод: ${car.drivetrain}${swap ? ' · ' + swap.name : ''}</p>
+        </div>
+      </div>
       <div class="car-stats">
         <span>${car.baseHp} л.с.</span>
         <span>${car.baseWeight} кг</span>
@@ -1157,6 +1322,7 @@ async function sellCar(carId) {
   ownedCars = ownedCars.filter(id => id !== carId);
   delete tuningByCar[carId];
   delete swapsByCar[carId];
+  delete colorsByCar[carId];
   if (currentCarId === carId) currentCarId = ownedCars[0] || null;
   renderGarage();
   updateBalances();
@@ -1229,11 +1395,18 @@ function renderMarket() {
     cars.forEach(car => {
       const owned = ownedCars.includes(car.id);
       const price = getCarPrice(car);
+      const colorId = getCarColor(car.id);
+      const color = COLORS.find(c => c.id === colorId)?.hex || '#b967ff';
       const div = document.createElement('div');
       div.className = 'car-card';
       div.innerHTML = `
-        <h3>${car.name} ${owned ? '✔ Куплено' : ''}</h3>
-        <p>Бренд: ${car.brand} · Привод: ${car.drivetrain}</p>
+        <div style="display:flex;align-items:center;gap:10px">
+          ${carSvg(car.bodyType, color, 60)}
+          <div>
+            <h3>${car.name} ${owned ? '✔ Куплено' : ''}</h3>
+            <p>Бренд: ${car.brand} · Привод: ${car.drivetrain}</p>
+          </div>
+        </div>
         <div class="car-stats">
           <span>${car.baseHp} л.с.</span>
           <span>${car.baseWeight} кг</span>
@@ -1289,7 +1462,7 @@ function renderCategories() {
 function openCategory(id) {
   currentPartCategory = id;
   const car = CARS.find(c => c.id === currentCarId);
-  const titles = { engine: 'ДВИГАТЕЛЬ', suspension: 'ПОДВЕСКА', brakes: 'ТОРМОЗА', body: 'КУЗОВ', swap: 'СВАП ДВИГАТЕЛЯ' };
+  const titles = { engine: 'ДВИГАТЕЛЬ', suspension: 'ПОДВЕСКА', brakes: 'ТОРМОЗА', body: 'КУЗОВ', swap: 'СВАП ДВИГАТЕЛЯ', color: 'ЦВЕТ' };
   document.getElementById('part-title').innerHTML = `${car.name} <span>${titles[id]}</span>`;
   playClick();
   openScreen('part');
@@ -1308,18 +1481,43 @@ function renderPartScreen() {
   const list = document.getElementById('part-list');
   list.innerHTML = '';
 
+  if (currentPartCategory === 'color') {
+    const paintPrice = getPaintPrice(currentCarId);
+    const currentColor = getCarColor(currentCarId);
+    const info = document.createElement('div');
+    info.style.marginBottom = '10px';
+    info.style.fontSize = '12px';
+    info.style.color = 'var(--muted)';
+    info.textContent = `Цена покраски: ${paintPrice.toLocaleString()} ₽ (10% от стоимости машины с тюнингом)`;
+    list.appendChild(info);
+    const grid = document.createElement('div');
+    grid.className = 'color-grid';
+    COLORS.forEach(col => {
+      const sw = document.createElement('div');
+      sw.className = 'color-swatch' + (col.id === currentColor ? ' active' : '');
+      sw.style.background = col.hex;
+      sw.title = col.name;
+      sw.onclick = () => paintCar(col.id);
+      grid.appendChild(sw);
+    });
+    list.appendChild(grid);
+    updateStats();
+    return;
+  }
+
   if (currentPartCategory === 'swap') {
     const lvl = getLevel(player.xp);
     const currentSwap = swapsByCar[currentCarId] || null;
     SWAPS.forEach(swap => {
       const available = lvl >= swap.minLevel;
       const installed = currentSwap === swap.id;
+      const price = getTuningPrice(swap.price, currentCarId);
       const div = document.createElement('div');
       div.className = 'part-row';
       div.innerHTML = `
         <div class="part-info">
           <span class="lvl-badge">${swap.name}</span>
-          <small>+${swap.hp} л.с. / вес +${swap.weight} кг / ${swap.price.toLocaleString()} ₽ · нужен ${swap.minLevel} ур.</small>
+          <small>+${swap.hp} л.с. / вес +${swap.weight} кг / ${price.toLocaleString()} ₽ · нужен ${swap.minLevel} ур.</small>
         </div>
         <button class="btn" ${(!available || installed) ? 'disabled' : ''} onclick="installSwap('${swap.id}')">
           ${installed ? '✔ Установлен' : available ? 'Поставить' : 'Мало ур.'}
@@ -1336,6 +1534,7 @@ function renderPartScreen() {
   levels.forEach((t, i) => {
     const installed = lvl > i;
     const next = lvl === i;
+    const price = getTuningPrice(t.price, currentCarId);
     const div = document.createElement('div');
     div.className = 'part-row';
     let bonusText = '';
@@ -1346,7 +1545,7 @@ function renderPartScreen() {
     div.innerHTML = `
       <div class="part-info">
         <span class="lvl-badge">LVL ${t.lvl}</span> — ${t.name}
-        <small>${bonusText} / ${t.price.toLocaleString()} ₽</small>
+        <small>${bonusText} / ${price.toLocaleString()} ₽</small>
       </div>
       <button class="btn" ${!next ? 'disabled' : ''} onclick="installPart(${i})">
         ${installed ? '✔' : next ? 'Купить' : 'Закрыто'}
@@ -1364,7 +1563,7 @@ function installPart(index) {
   const lvl = t[cat] || 0;
   if (index !== lvl) return;
   const part = levels[index];
-  let price = part.price;
+  let price = getTuningPrice(part.price, currentCarId);
   if (cat === 'engine' && freeEngineAvailable) { price = 0; freeEngineAvailable = false; }
   if (balance < price) { customAlert('Недостаточно средств!', 'Ошибка'); return; }
   balance -= price;
@@ -1384,8 +1583,9 @@ function installSwap(swapId) {
   if (!swap) return;
   if (getLevel(player.xp) < swap.minLevel) { customAlert('Уровень слишком мал!', 'Ошибка'); return; }
   if (swapsByCar[currentCarId] === swapId) return;
-  if (balance < swap.price) { customAlert('Недостаточно средств!', 'Ошибка'); return; }
-  balance -= swap.price;
+  const price = getTuningPrice(swap.price, currentCarId);
+  if (balance < price) { customAlert('Недостаточно средств!', 'Ошибка'); return; }
+  balance -= price;
   swapsByCar[currentCarId] = swapId;
   renderPartScreen();
   updateStats();
@@ -1395,6 +1595,23 @@ function installSwap(swapId) {
   playRev();
   saveGame();
   customAlert(`${swap.name} установлен!`, 'Свап');
+}
+
+function paintCar(colorId) {
+  const currentColor = getCarColor(currentCarId);
+  if (currentColor === colorId) return;
+  const price = getPaintPrice(currentCarId);
+  if (balance < price) { customAlert('Недостаточно средств!', 'Ошибка'); return; }
+  balance -= price;
+  colorsByCar[currentCarId] = colorId;
+  renderPartScreen();
+  updateBalances();
+  renderCarBanners();
+  renderGarage();
+  haptic('success');
+  playSuccess();
+  saveGame();
+  customAlert('Машина покрашена!', 'Покраска');
 }
 
 // ================== РАСЧЁТ ПАРАМЕТРОВ ==================
@@ -1446,6 +1663,9 @@ function updateStats() {
       const swapId = swapsByCar[currentCarId];
       const swap = swapId ? SWAPS.find(s => s.id === swapId) : null;
       lvlEl.textContent = swap ? swap.name : 'Не установлен';
+    } else if (currentPartCategory === 'color') {
+      const col = COLORS.find(c => c.id === getCarColor(currentCarId));
+      lvlEl.textContent = col ? col.name : '—';
     } else {
       lvlEl.textContent = `${getTuning()[currentPartCategory] || 0} / 5`;
     }
