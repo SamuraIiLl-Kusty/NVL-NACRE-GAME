@@ -249,21 +249,6 @@
     margin-bottom: 12px; resize: vertical; min-height: 60px;
   }
 
-  .loading-screen {
-    position: fixed; inset: 0;
-    background: var(--bg);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    z-index: 2000;
-  }
-  .loading-title { font-size: 22px; color: var(--neon); letter-spacing: 3px; text-shadow: 0 0 14px var(--neon); }
-  .loading-sub { font-size: 12px; color: var(--muted); margin-top: 8px; letter-spacing: 2px; }
-  .spinner {
-    margin-top: 18px; width: 28px; height: 28px;
-    border: 3px solid var(--neon-dim); border-top-color: var(--neon);
-    border-radius: 50%; animation: spin 1s linear infinite;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
   .sound-btn {
     position: fixed; top: 12px; right: 12px;
     background: var(--panel); border: 1px solid var(--neon-dim);
@@ -274,16 +259,10 @@
 </head>
 <body>
 
-<div class="loading-screen" id="loading-screen">
-  <div class="loading-title">NVL NACRE GAME</div>
-  <div class="loading-sub">TUNING RPG</div>
-  <div class="spinner"></div>
-</div>
-
 <div class="sound-btn" id="sound-btn" onclick="toggleSound()">🔇</div>
 
 <!-- ГЛАВНОЕ МЕНЮ -->
-<div id="screen-menu" class="hidden">
+<div id="screen-menu">
   <h1>NVL <span>NACRE GAME</span></h1>
   <div class="subtitle">TUNING RPG</div>
   <div class="divider"></div>
@@ -860,7 +839,7 @@ function loadGame(callback) {
       if (raw) { applySave(JSON.parse(raw)); updateSaveStatus(); }
     } catch (e) {}
     finish();
-  }, 3000);
+  }, 2000);
 
   const tryLocal = () => {
     try {
@@ -1741,23 +1720,13 @@ async function claimQuest(qId) {
 
 // ================== СТАРТ ==================
 function startGame() {
-  const hideLoading = () => {
-    document.getElementById('loading-screen').classList.add('hidden');
-    document.getElementById('screen-menu').classList.remove('hidden');
-    currentScreen = 'menu';
-  };
+  updateBalances();
+  renderCarBanners();
+  updateSaveStatus();
+  updateBackButton();
+  currentScreen = 'menu';
 
-  try {
-    if (skipLoadOnStart) {
-      skipLoadOnStart = false;
-      updateBalances();
-      renderCarBanners();
-      updateSaveStatus();
-      updateBackButton();
-      hideLoading();
-      return;
-    }
-
+  if (!skipLoadOnStart) {
     loadGame(() => {
       try {
         updateBalances();
@@ -1765,11 +1734,7 @@ function startGame() {
         updateSaveStatus();
         updateBackButton();
       } catch (e) { console.warn(e); }
-      hideLoading();
     });
-  } catch (e) {
-    console.warn('Ошибка старта:', e);
-    hideLoading();
   }
 }
 
