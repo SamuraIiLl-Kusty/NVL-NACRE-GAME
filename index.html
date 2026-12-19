@@ -213,7 +213,6 @@
     margin-bottom: 8px;
   }
 
-  /* Кастомные модалки */
   .modal-overlay {
     position: fixed; inset: 0;
     background: rgba(5, 2, 10, 0.85);
@@ -250,7 +249,6 @@
     margin-bottom: 12px; resize: vertical; min-height: 60px;
   }
 
-  /* Загрузка */
   .loading-screen {
     position: fixed; inset: 0;
     background: var(--bg);
@@ -266,7 +264,6 @@
   }
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  /* Кнопка звука */
   .sound-btn {
     position: fixed; top: 12px; right: 12px;
     background: var(--panel); border: 1px solid var(--neon-dim);
@@ -277,18 +274,16 @@
 </head>
 <body>
 
-<!-- Экран загрузки -->
 <div class="loading-screen" id="loading-screen">
   <div class="loading-title">NVL NACRE GAME</div>
   <div class="loading-sub">TUNING RPG</div>
   <div class="spinner"></div>
 </div>
 
-<!-- Кнопка звука -->
 <div class="sound-btn" id="sound-btn" onclick="toggleSound()">🔇</div>
 
 <!-- ГЛАВНОЕ МЕНЮ -->
-<div id="screen-menu">
+<div id="screen-menu" class="hidden">
   <h1>NVL <span>NACRE GAME</span></h1>
   <div class="subtitle">TUNING RPG</div>
   <div class="divider"></div>
@@ -466,7 +461,6 @@ function playTone(freq, duration, type = 'sine', gainValue = 0.1) {
     osc.stop(audioCtx.currentTime + duration);
   } catch (e) {}
 }
-
 function playSuccess() { playTone(660, 0.12, 'sine', 0.12); setTimeout(() => playTone(880, 0.18, 'sine', 0.12), 120); }
 function playError() { playTone(220, 0.25, 'sawtooth', 0.08); }
 function playClick() { playTone(440, 0.06, 'square', 0.05); }
@@ -486,14 +480,13 @@ function playRev() {
     osc.stop(audioCtx.currentTime + 0.7);
   } catch (e) {}
 }
-
 function toggleSound() {
   soundEnabled = !soundEnabled;
   document.getElementById('sound-btn').textContent = soundEnabled ? '🔊' : '🔇';
   if (soundEnabled) { audioCtx.resume?.(); playClick(); }
 }
 
-// ================== КАСТОМНЫЕ МОДАЛКИ ==================
+// ================== МОДАЛКИ ==================
 function showModal({ title, text, buttons, input }) {
   return new Promise((resolve) => {
     const overlay = document.createElement('div');
@@ -523,33 +516,18 @@ function showModal({ title, text, buttons, input }) {
     });
   });
 }
-
 function customAlert(text, title = 'Внимание') {
   return showModal({ title, text, buttons: [{ text: 'OK', value: true }] });
 }
-
 async function customConfirm(text, title = 'Подтверждение') {
   const res = await showModal({
-    title,
-    text,
+    title, text,
     buttons: [
       { text: 'Отмена', value: false },
       { text: 'Да', value: true, danger: true }
     ]
   });
   return !!res;
-}
-
-async function customPrompt(text, title = 'Ввод', defaultValue = '') {
-  return await showModal({
-    title,
-    text,
-    input: true,
-    buttons: [
-      { text: 'Отмена', value: null },
-      { text: 'OK', value: 'ok' }
-    ]
-  });
 }
 
 // ================== ДАННЫЕ ==================
@@ -572,15 +550,9 @@ const DISTRICTS = [
 ];
 
 const BOSS_NAMES = {
-  10: 'Король Уралмаша',
-  20: 'Тень Ботаники',
-  30: 'Хозяин Центра',
-  35: 'Страж Окраин',
-  40: 'Тень Невского',
-  45: 'Адмирал Кронштадта',
-  50: 'Король Спальников',
-  55: 'Хозяин Кольца',
-  60: 'Владыка Рублёвки'
+  10: 'Король Уралмаша', 20: 'Тень Ботаники', 30: 'Хозяин Центра',
+  35: 'Страж Окраин', 40: 'Тень Невского', 45: 'Адмирал Кронштадта',
+  50: 'Король Спальников', 55: 'Хозяин Кольца', 60: 'Владыка Рублёвки'
 };
 
 const BOSS_REWARDS = {
@@ -773,12 +745,8 @@ for (let i = 1; i <= 60; i++) {
   OPPONENTS.push({
     id: i,
     name: isBoss ? `БОСС: ${BOSS_NAMES[i] || 'Босс'}` : `Соперник #${i}`,
-    reqHp,
-    baseFee,
-    baseReward,
-    isBoss,
-    cityId: district.cityId,
-    districtId: district.id
+    reqHp, baseFee, baseReward, isBoss,
+    cityId: district.cityId, districtId: district.id
   });
 }
 
@@ -817,6 +785,8 @@ let freeEngineAvailable = false;
 let player = { nickname: 'Starter', xp: 0, races: 0, wins: 0, losses: 0 };
 let rewardedLevels = [];
 
+let skipLoadOnStart = false;
+
 if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe?.user) {
   const u = window.Telegram.WebApp.initDataUnsafe.user;
   player.nickname = u.username || (u.first_name + ' ' + (u.last_name || '')).trim() || 'Starter';
@@ -834,7 +804,7 @@ function haptic(type) {
 }
 
 // ================== СОХРАНЕНИЕ ==================
-const SAVE_KEY = 'nvl_nacre_save';
+const SAVE_KEY = 'nvl_nacre_save_v2';
 
 function collectSave() {
   return {
@@ -873,6 +843,7 @@ function updateSaveStatus() {
 }
 
 function saveGame() {
+  if (skipLoadOnStart) return;
   const json = JSON.stringify(collectSave());
   try { localStorage.setItem(SAVE_KEY, json); } catch (e) {}
   if (window.Telegram?.WebApp?.CloudStorage) {
@@ -882,6 +853,7 @@ function saveGame() {
 }
 
 function loadGame(callback) {
+  if (skipLoadOnStart) { callback?.(); return; }
   const tryLocal = () => {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
@@ -914,7 +886,7 @@ function exportSave() {
     text: 'Скопируй JSON и сохрани в надёжном месте:',
     input: true,
     buttons: [{ text: 'OK', value: true }]
-  }).then(() => {});
+  });
   setTimeout(() => {
     const ta = document.querySelector('.modal-input');
     if (ta) ta.value = json;
@@ -952,11 +924,52 @@ function importSave() {
 async function resetProgress() {
   const ok = await customConfirm('Точно сбросить весь прогресс? Это нельзя отменить.', 'Сброс прогресса');
   if (!ok) return;
+
+  // 1. Сбрасываем переменные в памяти
+  balance = 50000;
+  ownedCars = [];
+  currentCarId = null;
+  tuningByCar = {};
+  swapsByCar = {};
+  currentPartCategory = null;
+  maxDefeatedOpponent = 0;
+  currentCity = 'ekb';
+  currentDistrict = 'uralmash';
+  currentSalonId = null;
+  currentMarketCity = 'ekb';
+  lastDailyClaim = null;
+  questProgress = { wins: 0, races: 0, cars: 0, tuning: 0, boss: 0 };
+  questsCompleted = [];
+  bossRewardsClaimed = [];
+  permanentBonuses = { d20Bonus: 0, hpBonus: 0, swapDiscount: 0, freeEngineAvailable: false, citySpbDiscount: 0 };
+  freeEngineAvailable = false;
+  player = { nickname: player.nickname, xp: 0, races: 0, wins: 0, losses: 0 };
+  rewardedLevels = [];
+
+  // 2. Удаляем из localStorage
   try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+
+  // 3. Удаляем из CloudStorage (несколько попыток)
   if (window.Telegram?.WebApp?.CloudStorage) {
-    try { window.Telegram.WebApp.CloudStorage.removeItem(SAVE_KEY, () => {}); } catch (e) {}
+    try {
+      window.Telegram.WebApp.CloudStorage.removeItem(SAVE_KEY, () => {});
+      setTimeout(() => {
+        try { window.Telegram.WebApp.CloudStorage.removeItem(SAVE_KEY, () => {}); } catch (e) {}
+      }, 300);
+    } catch (e) {}
   }
-  location.reload();
+
+  // 4. Флаг, чтобы при следующем запуске не грузить старое
+  skipLoadOnStart = true;
+
+  // 5. Перерисовываем интерфейс
+  updateBalances();
+  renderCarBanners();
+  updateSaveStatus();
+  openScreen('menu');
+
+  haptic('success');
+  customAlert('Прогресс сброшен!', 'Готово');
 }
 
 // ================== УРОВЕНЬ / РЕПУТАЦИЯ ==================
@@ -1650,7 +1663,7 @@ async function takeLoan() {
   customAlert('Взято 50 000 ₽.', 'Кредит');
 }
 
-// ================== КВЕСТЫ И ЕЖЕДНЕВКА ==================
+// ================== КВЕСТЫ ==================
 function canClaimDaily() {
   if (!lastDailyClaim) return true;
   return Date.now() - lastDailyClaim >= 24 * 60 * 60 * 1000;
@@ -1718,6 +1731,17 @@ async function claimQuest(qId) {
 
 // ================== СТАРТ ==================
 function startGame() {
+  if (skipLoadOnStart) {
+    skipLoadOnStart = false;
+    updateBalances();
+    renderCarBanners();
+    updateSaveStatus();
+    updateBackButton();
+    document.getElementById('loading-screen').classList.add('hidden');
+    document.getElementById('screen-menu').classList.remove('hidden');
+    currentScreen = 'menu';
+    return;
+  }
   loadGame(() => {
     updateBalances();
     renderCarBanners();
