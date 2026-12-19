@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NVL NACRE GAME — Tuning RPG</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: #0d0a14;
+    --panel: #161022;
+    --neon: #b967ff;
+    --neon-dim: #5e2a8a;
+    --text: #e8e0f0;
+    --muted: #8a7a9a;
+    --danger: #ff3b6b;
+    --gold: #ffd700;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+  body {
+    background: radial-gradient(circle at top, #1e1230 0%, var(--bg) 70%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 16px;
+    max-width: 480px;
+    margin: 0 auto;
+    user-select: none;
+  }
+  h1 { font-size: 20px; text-align: center; letter-spacing: 2px; color: #fff; text-shadow: 0 0 12px var(--neon); }
+  h1 span { color: var(--neon); }
+  .subtitle { text-align: center; font-size: 11px; color: var(--muted); letter-spacing: 2px; margin-top: 4px; }
+  .divider { height: 2px; background: var(--neon); box-shadow: 0 0 8px var(--neon); margin: 10px 0 16px; }
+
+  .car-card, .category-card, .menu-btn, .salon-card {
+    background: var(--panel);
+    border: 1px solid var(--neon-dim);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 12px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .car-card:hover, .car-card.active,
+  .category-card:hover, .category-card.active,
+  .menu-btn:hover, .salon-card:hover {
+    border-color: var(--neon);
+    box-shadow: 0 0 12px var(--neon-dim);
+  }
+  .salon-card.locked { opacity: 0.45; cursor: not-allowed; }
+  .car-card h3, .category-card h3, .salon-card h3 { font-size: 16px; color: #fff; }
+  .car-card p, .category-card p, .salon-card p { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .car-stats { display: flex; gap: 10px; margin-top: 8px; font-size: 12px; color: var(--neon); }
+  .car-tuning { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .salon-price { font-size: 13px; color: var(--gold); font-weight: bold; margin-top: 6px; }
+  .salon-icon { font-size: 22px; margin-right: 6px; }
+  .cat-icon { font-size: 18px; margin-right: 6px; }
+
+  .menu-btn {
+    text-align: center;
+    font-size: 16px;
+    font-weight: bold;
+    color: var(--neon);
+    letter-spacing: 1px;
+    padding: 16px;
+  }
+  .menu-btn small { display: block; color: var(--muted); font-size: 11px; font-weight: normal; margin-top: 4px; }
+
+  .section-title { font-size: 14px; color: var(--neon); margin: 14px 0 6px; text-transform: uppercase; letter-spacing: 1px; }
+
+  .part-row {
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--panel); border: 1px solid #2a1a3a;
+    padding: 10px; border-radius: 8px; margin-bottom: 8px;
+  }
+  .part-info { font-size: 13px; }
+  .part-info small { display: block; color: var(--muted); font-size: 11px; }
+  .lvl-badge { color: var(--neon); font-weight: bold; }
+
+  .btn {
+    background: transparent; color: var(--neon);
+    border: 1px solid var(--neon); border-radius: 6px;
+    padding: 6px 10px; font-size: 12px; cursor: pointer;
+    transition: 0.2s;
+  }
+  .btn:hover { background: var(--neon); color: #000; }
+  .btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .btn-danger { border-color: var(--danger); color: var(--danger); }
+  .btn-danger:hover { background: var(--danger); color: #000; }
+
+  .stats-box {
+    background: var(--panel); border: 1px solid var(--neon);
+    border-radius: 12px; padding: 12px; margin-top: 12px;
+    box-shadow: 0 0 14px rgba(185,103,255,0.15);
+  }
+  .stat-line { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; }
+  .stat-line span:last-child { color: var(--neon); font-weight: bold; }
+
+  .opponent-row {
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--panel); border: 1px solid #2a1a3a;
+    padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 13px;
+  }
+  .opponent-row.boss {
+    border-color: var(--gold);
+    box-shadow: 0 0 10px rgba(255,215,0,0.25);
+  }
+  .opponent-row.locked { opacity: 0.45; }
+  .boss-badge {
+    color: var(--gold); font-weight: bold; font-size: 11px;
+    border: 1px solid var(--gold); border-radius: 4px; padding: 1px 5px; margin-left: 4px;
+  }
+
+  .log {
+    background: #0a0612; border: 1px dashed var(--neon-dim);
+    border-radius: 8px; padding: 10px; font-size: 12px;
+    color: var(--neon); min-height: 60px; white-space: pre-line;
+    margin-top: 8px;
+  }
+  .hidden { display: none; }
+  .balance { text-align: center; color: var(--gold); font-size: 16px; font-weight: bold; margin-bottom: 10px; }
+  .empty-msg { color: var(--muted); text-align: center; font-size: 13px; padding: 20px; }
+
+  .profile-card {
+    background: var(--panel);
+    border: 1px solid var(--neon);
+    border-radius: 14px;
+    padding: 18px;
+    text-align: center;
+    box-shadow: 0 0 18px rgba(185,103,255,0.15);
+  }
+  .profile-avatar {
+    width: 70px; height: 70px; border-radius: 50%;
+    background: #1a0f28; border: 2px solid var(--neon);
+    margin: 0 auto 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px; color: var(--neon);
+  }
+  .profile-nick { font-size: 18px; font-weight: bold; color: #fff; }
+  .profile-lvl { color: var(--neon); font-size: 13px; margin-top: 4px; }
+  .rep-badge {
+    display: inline-block; margin-top: 8px;
+    border: 1px solid var(--gold); color: var(--gold);
+    border-radius: 20px; padding: 3px 12px; font-size: 12px;
+  }
+  .mods-hint {
+    font-size: 12px; color: var(--muted); margin-bottom: 8px;
+  }
+  .current-car-banner {
+    background: #1a0f28;
+    border: 1px solid var(--neon-dim);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 12px;
+    color: var(--neon);
+    margin-bottom: 10px;
+    text-align: center;
+  }
+
+  .city-tabs, .district-tabs {
+    display: flex; gap: 8px; margin-bottom: 12px;
+  }
+  .city-tab, .district-tab {
+    flex: 1;
+    text-align: center;
+    padding: 8px 6px;
+    border-radius: 8px;
+    border: 1px solid var(--neon-dim);
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .city-tab.active, .district-tab.active {
+    border-color: var(--neon);
+    color: var(--neon);
+    box-shadow: 0 0 10px var(--neon-dim);
+  }
+  .city-tab.locked, .district-tab.locked {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .nav-back {
+    display: inline-block;
+    color: var(--neon);
+    border: 1px solid var(--neon);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: 0.2s;
+    background: transparent;
+  }
+  .nav-back:hover {
+    background: var(--neon);
+    color: #000;
+  }
+  .tier-badge {
+    display: inline-block;
+    font-size: 10px;
+    border-radius: 4px;
+    padding: 1px 5px;
+    margin-left: 4px;
+    border: 1px solid var(--muted);
+    color: var(--muted);
+  }
+  .save-status {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    margin-bottom: 8px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ГЛАВНОЕ МЕНЮ -->
+<div id="screen-menu">
+  <h1>NVL <span>NACRE GAME</span></h1>
+  <div class="subtitle">TUNING RPG</div>
+  <div class="divider"></div>
+  <div class="balance">💸 Бюджет: <span id="menu-balance">50 000 ₽</span></div>
+  <div class="current-car-banner" id="menu-car-banner">🚗 Машина не выбрана</div>
+  <div class="save-status" id="save-status">Сохранено: —</div>
+
+  <div class="menu-btn" onclick="openScreen('character')">👤 ПЕРСОНАЖ<small>Профиль, репутация, статистика</small></div>
+  <div class="menu-btn" onclick="openScreen('race')">🏁 ГОНКА<small>Города, районы, боссы</small></div>
+  <div class="menu-btn" onclick="openScreen('categories')">🔧 ТЮНИНГ<small>Двигатель, подвеска, тормоза, кузов, свап</small></div>
+  <div class="menu-btn" onclick="openScreen('garage')">🚗 ГАРАЖ<small>Выбор текущей машины и продажа</small></div>
+  <div class="menu-btn" onclick="openScreen('market')">🏪 АВТОРЫНОК<small>Салоны по городам</small></div>
+  <div class="menu-btn" onclick="openScreen('bank')">🏦 БАНК<small>Баланс и кредиты</small></div>
+  <div class="menu-btn" onclick="openScreen('quests')">📜 КВЕСТЫ И НАГРАДЫ<small>Ежедневный бонус и задания</small></div>
+  <div class="menu-btn" onclick="openScreen('save')">💾 СОХРАНЕНИЕ<small>Сохранить, экспорт, сброс</small></div>
+</div>
+
+<!-- ПЕРСОНАЖ -->
+<div id="screen-character" class="hidden">
+  <h1>ПЕРСОНАЖ</h1>
+  <div class="divider"></div>
+  <div class="current-car-banner" id="char-car-banner">🚗 Машина не выбрана</div>
+  <div class="profile-card">
+    <div class="profile-avatar">👤</div>
+    <div class="profile-nick" id="char-nick">Starter</div>
+    <div class="profile-lvl" id="char-lvl">Уровень 1</div>
+    <div class="rep-badge" id="char-rep">Репутация: 0 · Новичок</div>
+  </div>
+  <div class="stats-box">
+    <div class="stat-line"><span>Баланс</span><span id="char-balance">50 000 ₽</span></div>
+    <div class="stat-line"><span>Опыт (XP)</span><span id="char-xp">0</span></div>
+    <div class="stat-line"><span>Текущая машина</span><span id="char-car">Нет</span></div>
+    <div class="stat-line"><span>Гонок всего</span><span id="char-races">0</span></div>
+    <div class="stat-line"><span>Побед</span><span id="char-wins">0</span></div>
+    <div class="stat-line"><span>Поражений</span><span id="char-losses">0</span></div>
+  </div>
+  <div class="nav-back" onclick="openScreen('menu')">← В ГЛАВНОЕ МЕНЮ</div>
+</div>
+
+<!-- ГАРАЖ -->
+<div id="screen-garage" class="hidden">
+  <h1>ГАРАЖ</h1>
+  <div class="divider"></div>
+  <div class="section-title">Выбери авто из гаража</div>
+  <div id="garage-list"></div>
+  <div class="nav-back" onclick="openScreen('menu')">← В ГЛАВНОЕ МЕНЮ</div>
+</div>
+
+<!-- АВТОРЫНОК -->
+<div id="screen-market" class="hidden">
+  <h1>АВТОРЫНОК</h1>
+  <div class="divider"></div>
+  <div class="balance">💸 Бюджет: <span id="market-balance">50 000 ₽</span></div>
+  <div class="section-title" id="market-title">Выбери город</div>
+  <div id="market-city-tabs" class="city-tabs"></div>
+  <div id="market-list"></div>
+  <div class="nav-back" id="market-back" onclick="marketBack()">← В ГЛАВНОЕ МЕНЮ</div>
+</div>
+
+<!-- КАТЕГОРИИ ТЮНИНГА -->
+<div id="screen-categories" class="hidden">
+  <h1 id="cat-title">ТЮНИНГ</h1>
+  <div class="divider"></div>
+  <div class="section-title">Выбери категорию</div>
+  <div id="categories-list"></div>
+  <div class="stats-box">
+    <div class="stat-line"><span>Мощность</span><span id="stat-hp">-</span></div>
+    <div class="stat-line"><span>Масса</span><span id="stat-weight">-</span></div>
+    <div class="stat-line"><span>Разгон 0-100</span><span id="stat-accel">-</span></div>
+    <div class="stat-line"><span>Макс. скорость</span><span id="stat-vmax">-</span></div>
+    <div class="stat-line"><span>Тормозной путь</span><span id="stat-brake">-</span></div>
+  </div>
+  <div class="nav-back" onclick="openScreen('menu')">← В ГЛАВНОЕ МЕНЮ</div>
+</div>
+
+<!-- УНИВЕРСАЛЬНЫЙ ЭКРАН ТЮНИНГА КАТЕГОРИИ -->
+<div id="screen-part" class="hidden">
+  <h1 id="part-title">КАТЕГОРИЯ</h1>
+  <div class="divider"></div>
+  <div class="balance">💸 Бюджет: <span id="part-balance">50 000 ₽</span></div>
+  <div class="section-title" id="part-section">Уровни тюнинга</div>
+  <div id="part-list"></div>
+  <div class="stats-box">
+    <div class="stat-line"><span>Мощность</span><span id="part-hp">-</span></div>
+    <div class="stat-line"><span>Масса</span><span id="part-weight">-</span></div>
+    <div class="stat-line"><span>Разгон 0-100</span><span id="part-accel">-</span></div>
+    <div class="stat-line"><span>Макс. скорость</span><span id="part-vmax">-</span></div>
+    <div class="stat-line"><span>Тормозной путь</span><span id="part-brake">-</span></div>
+    <div class="stat-line"><span>Уровень категории</span><span id="part-lvl">-</span></div>
+  </div>
+  <div class="nav-back" onclick="openScreen('categories')">← НАЗАД К КАТЕГОРИЯМ</div>
+</div>
+
+<!-- ГОНКА -->
+<div id="screen-race" class="hidden">
+  <h1>ГОНКА</h1>
+  <div class="divider"></div>
+  <div class="balance">💸 Бюджет: <span id="race-balance">50 000 ₽</span></div>
+  <div class="current-car-banner" id="race-car-banner">🚗 Машина не выбрана</div>
+  <div class="mods-hint" id="race-mods">Твои бонусы: —</div>
+  <div class="city-tabs" id="race-city-tabs"></div>
+  <div class="district-tabs" id="district-tabs"></div>
+  <div class="section-title" id="district-title">Выбери соперника</div>
+  <div id="opponents-list"></div>
+  <div id="race-log" class="log">Выбери соперника, чтобы бросить кубик...</div>
+  <div class="nav-back" onclick="openScreen('menu')">← В ГЛАВНОЕ МЕНЮ</div>
+</div>
+
+<!-- БАНК -->
+<div id="screen-bank" class="hidden">
+  <h1>БАНК</h1>
+  <div class="divider"></div>
+  <div class="balance">💸 Бюджет: <span id="bank-balance">50 000 ₽</span></div>
+  <div class="section-title">Кредит</div>
+  <div class="part-row">
+    <div class="part-info">Взять кредит 50 000 ₽<small>Под 10% (пока без возврата)</small></div>
+    <button class="btn" onclick="takeLoan()">Взять</button>
+  </div>
+  <div class="nav-back" onclick="openScreen('menu')">← В ГЛАВНОЕ МЕНЮ</div>
+</div>
+
+<!-- КВЕСТЫ -->
+<div id="screen-quests" class="hidden">
+  <h1>КВЕСТЫ И НАГРАДЫ</h1>
+  <div class="divider"></div>
+  <div class="stats-box" id="daily-box">
+    <div class="stat-line"><span>Ежедневный бонус</span><span id="daily-status">Доступен</span></div>
+    <button class="btn" style="margin-top:8px" id="daily-btn" onclick="claimDaily()">Забрать бонус</button>
+  </div>
+  <div class="section-title">Активные квесты</div>
+  <div id="quests-list"></div>
+  <div class="nav-back" onclick="openScreen('menu')">← В ГЛАВНОЕ МЕНЮ</div>
+</div>
+
+<!-- СОХРАНЕНИЕ -->
+<div id="screen-save" class="hidden">
+  <h1>СОХРАНЕНИЕ</h1>
+  <div class="divider"></div>
+  <div class="save-status" id="save-status2">Сохранено: —</div>
+  <div class="part-row">
+    <div class="part-info">Сохранить сейчас<small>Записать прогресс в облако/локально</small></div>
+    <button class="btn" onclick="manualSave()">💾 Сохранить</button>
+  </div>
+  <div class="part-row">
+    <div class="part-info">Экспорт сохранения<small>Показать JSON для копирования</small></div>
+    <button class="btn" onclick="exportSave()">📤 Экспорт</button>
+  </div>
+  <div class="part-row">
+    <div class="part-info">Импорт сохранения<small>Вставить JSON и загрузить</small></div>
+    <button class="btn" onclick="importSave()">📥 Импорт</button>
+  </div>
+  <div class="part-row">
+    <div class="part-info">Сбросить прогресс<small>Удалить сохранение полностью</small></div>
+    <button class="btn btn-danger" onclick="resetProgress()">🗑 Сброс</button>
+  </div>
+  <div class="nav-back" onclick="openScreen('menu')">← В ГЛАВНОЕ МЕНЮ</div>
+</div>
+
+<script>
+// ================== ДАННЫЕ ==================
+const CITIES = [
+  { id: 'ekb', name: 'Екатеринбург', multPrice: 1.0, multFee: 1.0, multReward: 1.0, reqBossId: 0 },
+  { id: 'spb', name: 'Санкт-Петербург', multPrice: 1.5, multFee: 2.0, multReward: 2.5, reqBossId: 30 },
+  { id: 'msk', name: 'Москва', multPrice: 2.5, multFee: 4.0, multReward: 5.0, reqBossId: 45 }
+];
+
+const DISTRICTS = [
+  { id: 'uralmash', cityId: 'ekb', name: 'Уралмаш', range: [1, 10] },
+  { id: 'botanika', cityId: 'ekb', name: 'Ботаника', range: [11, 20] },
+  { id: 'center', cityId: 'ekb', name: 'Центр', range: [21, 30] },
+  { id: 'spb_out', cityId: 'spb', name: 'Питерские окраины', range: [31, 35] },
+  { id: 'nevsky', cityId: 'spb', name: 'Невский', range: [36, 40] },
+  { id: 'kronstadt', cityId: 'spb', name: 'Кронштадт', range: [41, 45] },
+  { id: 'msk_sleep', cityId: 'msk', name: 'Спальные районы', range: [46, 50] },
+  { id: 'msk_garden', cityId: 'msk', name: 'Садовое кольцо', range: [51, 55] },
+  { id: 'msk_rublevka', cityId: 'msk', name: 'Рублёвка', range: [56, 60] }
+];
+
+const BOSS_NAMES = {
+  10: 'Король Уралмаша',
+  20: 'Тень Ботаники',
+  30: 'Хозяин Центра',
+  35: 'Страж Окраин',
+  40: 'Тень Невского',
+  45: 'Адмирал Кронштадта',
+  50: 'Король Спальников',
+  55: 'Хозяин Кольца',
+  60: 'Владыка Рублёвки'
+};
+
+const SALONS = [
+  { id: 'garage', cityId: 'ekb', name: 'Гаражные остатки', icon: '🧰', desc: 'Старые отечественные', minPrice: 5000, reqBossId: 0 },
+  { id: 'second', cityId: 'ekb', name: 'Вторичка', icon: '🚙', desc: 'Бюджетные иномарки и ВАЗы', minPrice: 30000, reqBossId: 0 },
+  { id: 'city', cityId: 'ekb', name: 'Городской поток', icon: '🏙', desc: 'Массовые иномарки 90-х', minPrice: 100000, reqBossId: 10 },
+  { id: 'tuning', cityId: 'spb', name: 'Мастерская-ателье', icon: '🔧', desc: 'Тюнингованные и редкие', minPrice: 300000, reqBossId: 30 },
+  { id: 'track', cityId: 'spb', name: 'Трассовые', icon: '🏁', desc: 'Спорт и мощность', minPrice: 1000000, reqBossId: 35 },
+  { id: 'prestige', cityId: 'spb', name: 'Престиж', icon: '💎', desc: 'Премиум-класс', minPrice: 2500000, reqBossId: 40 },
+  { id: 'chosen', cityId: 'msk', name: 'Избранные', icon: '👑', desc: 'Легенды улиц', minPrice: 5000000, reqBossId: 45 },
+  { id: 'club', cityId: 'msk', name: 'Закрытый клуб', icon: '🏎', desc: 'Гиперкары и экзотика', minPrice: 10000000, reqBossId: 55 }
+];
+
+const CARS = [
+  // Гаражные остатки
+  { id: 'zaz968', name: 'ЗАЗ 968М', brand: 'ЗАЗ', salonId: 'garage', baseHp: 45, baseWeight: 950, drivetrain: 'RWD', baseAccel: 22.0, baseVmax: 120, baseBraking: 56, price: 3000 },
+  { id: 'moskvich408', name: 'Москвич 408', brand: 'Москвич', salonId: 'garage', baseHp: 50, baseWeight: 1250, drivetrain: 'RWD', baseAccel: 20.0, baseVmax: 135, baseBraking: 54, price: 4000 },
+  { id: 'vaz2101', name: 'ВАЗ 2101', brand: 'ВАЗ', salonId: 'garage', baseHp: 62, baseWeight: 1300, drivetrain: 'RWD', baseAccel: 18.0, baseVmax: 145, baseBraking: 52, price: 5000 },
+  { id: 'moskvich412', name: 'Москвич 412', brand: 'Москвич', salonId: 'garage', baseHp: 75, baseWeight: 1300, drivetrain: 'RWD', baseAccel: 16.0, baseVmax: 150, baseBraking: 50, price: 5000 },
+  { id: 'izh412', name: 'ИЖ 412', brand: 'ИЖ', salonId: 'garage', baseHp: 75, baseWeight: 1300, drivetrain: 'RWD', baseAccel: 16.5, baseVmax: 150, baseBraking: 51, price: 5000 },
+  { id: 'vaz2102', name: 'ВАЗ 2102', brand: 'ВАЗ', salonId: 'garage', baseHp: 64, baseWeight: 1350, drivetrain: 'RWD', baseAccel: 17.5, baseVmax: 148, baseBraking: 51, price: 5500 },
+  { id: 'vaz2103', name: 'ВАЗ 2103', brand: 'ВАЗ', salonId: 'garage', baseHp: 72, baseWeight: 1350, drivetrain: 'RWD', baseAccel: 16.5, baseVmax: 152, baseBraking: 50, price: 6000 },
+  { id: 'vaz2104', name: 'ВАЗ 2104', brand: 'ВАЗ', salonId: 'garage', baseHp: 72, baseWeight: 1400, drivetrain: 'RWD', baseAccel: 17.0, baseVmax: 150, baseBraking: 50, price: 6000 },
+  { id: 'moskvich2140', name: 'Москвич 2140', brand: 'Москвич', salonId: 'garage', baseHp: 75, baseWeight: 1280, drivetrain: 'RWD', baseAccel: 16.0, baseVmax: 152, baseBraking: 49, price: 6000 },
+  { id: 'vaz21053', name: 'ВАЗ 21053', brand: 'ВАЗ', salonId: 'garage', baseHp: 72, baseWeight: 1360, drivetrain: 'RWD', baseAccel: 16.8, baseVmax: 152, baseBraking: 50, price: 6500 },
+  { id: 'vaz2106', name: 'ВАЗ 2106', brand: 'ВАЗ', salonId: 'garage', baseHp: 76, baseWeight: 1350, drivetrain: 'RWD', baseAccel: 16.0, baseVmax: 155, baseBraking: 48, price: 7000 },
+  { id: 'vaz2107', name: 'ВАЗ 2107', brand: 'ВАЗ', salonId: 'garage', baseHp: 75, baseWeight: 1380, drivetrain: 'RWD', baseAccel: 16.5, baseVmax: 155, baseBraking: 49, price: 8000 },
+  { id: 'vaz21099', name: 'ВАЗ 21099', brand: 'ВАЗ', salonId: 'garage', baseHp: 70, baseWeight: 1150, drivetrain: 'FWD', baseAccel: 15.5, baseVmax: 160, baseBraking: 47, price: 9000 },
+
+  // Вторичка
+  { id: 'matiz', name: 'Daewoo Matiz', brand: 'Daewoo', salonId: 'second', baseHp: 51, baseWeight: 850, drivetrain: 'FWD', baseAccel: 17.0, baseVmax: 145, baseBraking: 47, price: 30000 },
+  { id: 'symbol', name: 'Renault Symbol', brand: 'Renault', salonId: 'second', baseHp: 75, baseWeight: 1050, drivetrain: 'FWD', baseAccel: 14.5, baseVmax: 165, baseBraking: 45, price: 32000 },
+  { id: 'vaz2115', name: 'ВАЗ 2115', brand: 'ВАЗ', salonId: 'second', baseHp: 79, baseWeight: 1160, drivetrain: 'FWD', baseAccel: 14.8, baseVmax: 165, baseBraking: 45, price: 33000 },
+  { id: 'vaz2113', name: 'ВАЗ 2113', brand: 'ВАЗ', salonId: 'second', baseHp: 81, baseWeight: 1150, drivetrain: 'FWD', baseAccel: 14.5, baseVmax: 165, baseBraking: 45, price: 34000 },
+  { id: 'vaz2114', name: 'ВАЗ 2114', brand: 'ВАЗ', salonId: 'second', baseHp: 81, baseWeight: 1150, drivetrain: 'FWD', baseAccel: 14.5, baseVmax: 165, baseBraking: 45, price: 35000 },
+  { id: 'lanos', name: 'Daewoo Lanos', brand: 'Daewoo', salonId: 'second', baseHp: 90, baseWeight: 1050, drivetrain: 'FWD', baseAccel: 13.5, baseVmax: 170, baseBraking: 43, price: 35000 },
+  { id: 'vaz2111', name: 'ВАЗ 2111', brand: 'ВАЗ', salonId: 'second', baseHp: 90, baseWeight: 1220, drivetrain: 'FWD', baseAccel: 14.2, baseVmax: 170, baseBraking: 45, price: 36000 },
+  { id: 'vaz2110', name: 'ВАЗ 2110', brand: 'ВАЗ', salonId: 'second', baseHp: 90, baseWeight: 1180, drivetrain: 'RWD', baseAccel: 13.8, baseVmax: 172, baseBraking: 44, price: 37000 },
+  { id: 'kalina', name: 'ВАЗ Калина', brand: 'ВАЗ', salonId: 'second', baseHp: 82, baseWeight: 1120, drivetrain: 'FWD', baseAccel: 14.0, baseVmax: 170, baseBraking: 44, price: 38000 },
+  { id: 'vaz2112', name: 'ВАЗ 2112', brand: 'ВАЗ', salonId: 'second', baseHp: 92, baseWeight: 1180, drivetrain: 'RWD', baseAccel: 13.5, baseVmax: 175, baseBraking: 44, price: 40000 },
+  { id: 'nexia', name: 'Daewoo Nexia', brand: 'Daewoo', salonId: 'second', baseHp: 100, baseWeight: 1080, drivetrain: 'FWD', baseAccel: 12.5, baseVmax: 170, baseBraking: 42, price: 40000 },
+  { id: 'granta', name: 'ВАЗ Гранта', brand: 'ВАЗ', salonId: 'second', baseHp: 87, baseWeight: 1100, drivetrain: 'FWD', baseAccel: 13.0, baseVmax: 175, baseBraking: 43, price: 42000 },
+  { id: 'logan', name: 'Renault Logan', brand: 'Renault', salonId: 'second', baseHp: 82, baseWeight: 1150, drivetrain: 'FWD', baseAccel: 13.5, baseVmax: 170, baseBraking: 44, price: 45000 },
+  { id: 'prior', name: 'ВАЗ Приора', brand: 'ВАЗ', salonId: 'second', baseHp: 98, baseWeight: 1180, drivetrain: 'FWD', baseAccel: 12.5, baseVmax: 180, baseBraking: 43, price: 50000 },
+
+  // Городской поток
+  { id: 'getz', name: 'Hyundai Getz', brand: 'Hyundai', salonId: 'city', baseHp: 85, baseWeight: 1050, drivetrain: 'FWD', baseAccel: 13.5, baseVmax: 170, baseBraking: 44, price: 110000 },
+  { id: 'volga3102', name: 'ГАЗ Волга 3102', brand: 'ГАЗ', salonId: 'city', baseHp: 105, baseWeight: 1450, drivetrain: 'RWD', baseAccel: 14.0, baseVmax: 175, baseBraking: 46, price: 120000 },
+  { id: 'accent', name: 'Hyundai Accent', brand: 'Hyundai', salonId: 'city', baseHp: 102, baseWeight: 1080, drivetrain: 'FWD', baseAccel: 12.5, baseVmax: 175, baseBraking: 42, price: 130000 },
+  { id: 'focus1', name: 'Ford Focus I', brand: 'Ford', salonId: 'city', baseHp: 100, baseWeight: 1150, drivetrain: 'FWD', baseAccel: 12.5, baseVmax: 175, baseBraking: 43, price: 140000 },
+  { id: 'carina', name: 'Toyota Carina', brand: 'Toyota', salonId: 'city', baseHp: 105, baseWeight: 1150, drivetrain: 'FWD', baseAccel: 12.5, baseVmax: 180, baseBraking: 43, price: 140000 },
+  { id: 'almera', name: 'Nissan Almera Classic', brand: 'Nissan', salonId: 'city', baseHp: 98, baseWeight: 1150, drivetrain: 'FWD', baseAccel: 13.0, baseVmax: 175, baseBraking: 43, price: 150000 },
+  { id: 'astra', name: 'Opel Astra', brand: 'Opel', salonId: 'city', baseHp: 105, baseWeight: 1150, drivetrain: 'RWD', baseAccel: 12.0, baseVmax: 180, baseBraking: 43, price: 150000 },
+  { id: 'corolla', name: 'Toyota Corolla', brand: 'Toyota', salonId: 'city', baseHp: 110, baseWeight: 1120, drivetrain: 'RWD', baseAccel: 12.0, baseVmax: 180, baseBraking: 42, price: 160000 },
+  { id: 'lancer9', name: 'Mitsubishi Lancer 9', brand: 'Mitsubishi', salonId: 'city', baseHp: 115, baseWeight: 1200, drivetrain: 'AWD', baseAccel: 11.5, baseVmax: 185, baseBraking: 42, price: 170000 },
+  { id: 'civic', name: 'Honda Civic', brand: 'Honda', salonId: 'city', baseHp: 120, baseWeight: 1150, drivetrain: 'RWD', baseAccel: 11.0, baseVmax: 190, baseBraking: 41, price: 180000 },
+
+  // Мастерская-ателье
+  { id: 'lancer', name: 'Mitsubishi Lancer', brand: 'Mitsubishi', salonId: 'tuning', baseHp: 120, baseWeight: 1150, drivetrain: 'FWD', baseAccel: 11.0, baseVmax: 185, baseBraking: 41, price: 320000 },
+  { id: 'focus', name: 'Ford Focus', brand: 'Ford', salonId: 'tuning', baseHp: 125, baseWeight: 1180, drivetrain: 'FWD', baseAccel: 11.0, baseVmax: 190, baseBraking: 41, price: 340000 },
+  { id: 'golf', name: 'VW Golf', brand: 'Volkswagen', salonId: 'tuning', baseHp: 130, baseWeight: 1100, drivetrain: 'FWD', baseAccel: 10.5, baseVmax: 190, baseBraking: 40, price: 350000 },
+  { id: 'ceed', name: 'Kia Ceed', brand: 'Kia', salonId: 'tuning', baseHp: 135, baseWeight: 1200, drivetrain: 'FWD', baseAccel: 10.5, baseVmax: 195, baseBraking: 40, price: 370000 },
+  { id: 'primera', name: 'Nissan Primera', brand: 'Nissan', salonId: 'tuning', baseHp: 140, baseWeight: 1200, drivetrain: 'RWD', baseAccel: 10.5, baseVmax: 195, baseBraking: 40, price: 380000 },
+  { id: 'octavia', name: 'Skoda Octavia', brand: 'Skoda', salonId: 'tuning', baseHp: 140, baseWeight: 1250, drivetrain: 'RWD', baseAccel: 10.0, baseVmax: 195, baseBraking: 40, price: 390000 },
+  { id: 'passat', name: 'VW Passat B5', brand: 'Volkswagen', salonId: 'tuning', baseHp: 150, baseWeight: 1300, drivetrain: 'RWD', baseAccel: 10.0, baseVmax: 200, baseBraking: 40, price: 400000 },
+  { id: 'mazda3', name: 'Mazda 3', brand: 'Mazda', salonId: 'tuning', baseHp: 150, baseWeight: 1250, drivetrain: 'AWD', baseAccel: 9.5, baseVmax: 200, baseBraking: 39, price: 420000 },
+  { id: 'golf_gti', name: 'VW Golf GTI', brand: 'Volkswagen', salonId: 'tuning', baseHp: 200, baseWeight: 1150, drivetrain: 'AWD', baseAccel: 8.5, baseVmax: 210, baseBraking: 38, price: 500000 },
+  { id: 'focus_st', name: 'Ford Focus ST', brand: 'Ford', salonId: 'tuning', baseHp: 225, baseWeight: 1300, drivetrain: 'AWD', baseAccel: 8.0, baseVmax: 220, baseBraking: 37, price: 550000 },
+
+  // Трассовые
+  { id: 'bmw_e36', name: 'BMW E36', brand: 'BMW', salonId: 'track', baseHp: 192, baseWeight: 1300, drivetrain: 'RWD', baseAccel: 7.5, baseVmax: 230, baseBraking: 37, price: 1100000 },
+  { id: 'impreza', name: 'Subaru Impreza WRX', brand: 'Subaru', salonId: 'track', baseHp: 218, baseWeight: 1350, drivetrain: 'AWD', baseAccel: 6.5, baseVmax: 230, baseBraking: 36, price: 1200000 },
+  { id: 'rx8', name: 'Mazda RX-8', brand: 'Mazda', salonId: 'track', baseHp: 231, baseWeight: 1300, drivetrain: 'RWD', baseAccel: 6.4, baseVmax: 240, baseBraking: 35, price: 1250000 },
+  { id: 'audi_tt', name: 'Audi TT', brand: 'Audi', salonId: 'track', baseHp: 225, baseWeight: 1300, drivetrain: 'AWD', baseAccel: 6.0, baseVmax: 240, baseBraking: 35, price: 1250000 },
+  { id: 's2000', name: 'Honda S2000', brand: 'Honda', salonId: 'track', baseHp: 240, baseWeight: 1250, drivetrain: 'RWD', baseAccel: 6.2, baseVmax: 240, baseBraking: 35, price: 1300000 },
+  { id: '350z', name: 'Nissan 350Z', brand: 'Nissan', salonId: 'track', baseHp: 280, baseWeight: 1450, drivetrain: 'RWD', baseAccel: 5.8, baseVmax: 250, baseBraking: 34, price: 1350000 },
+  { id: 'bmw_e46', name: 'BMW E46', brand: 'BMW', salonId: 'track', baseHp: 231, baseWeight: 1350, drivetrain: 'RWD', baseAccel: 6.5, baseVmax: 240, baseBraking: 36, price: 1400000 },
+  { id: 'evo', name: 'Mitsubishi Evolution', brand: 'Mitsubishi', salonId: 'track', baseHp: 280, baseWeight: 1400, drivetrain: 'AWD', baseAccel: 5.5, baseVmax: 240, baseBraking: 34, price: 1500000 },
+  { id: 'sti', name: 'Subaru Impreza STI', brand: 'Subaru', salonId: 'track', baseHp: 300, baseWeight: 1400, drivetrain: 'AWD', baseAccel: 5.2, baseVmax: 245, baseBraking: 34, price: 1600000 },
+  { id: 'evo_x', name: 'Mitsubishi Evo X', brand: 'Mitsubishi', salonId: 'track', baseHp: 295, baseWeight: 1450, drivetrain: 'AWD', baseAccel: 5.0, baseVmax: 245, baseBraking: 34, price: 1700000 },
+
+  // Престиж
+  { id: 'infiniti_g35', name: 'Infiniti G35', brand: 'Infiniti', salonId: 'prestige', baseHp: 260, baseWeight: 1550, drivetrain: 'RWD', baseAccel: 6.0, baseVmax: 250, baseBraking: 34, price: 2600000 },
+  { id: 'lexus_is', name: 'Lexus IS', brand: 'Lexus', salonId: 'prestige', baseHp: 230, baseWeight: 1500, drivetrain: 'RWD', baseAccel: 6.5, baseVmax: 235, baseBraking: 36, price: 2700000 },
+  { id: 'audi_a4', name: 'Audi A4', brand: 'Audi', salonId: 'prestige', baseHp: 220, baseWeight: 1400, drivetrain: 'FWD', baseAccel: 6.8, baseVmax: 240, baseBraking: 36, price: 2800000 },
+  { id: 'mercedes_c', name: 'Mercedes C-Class', brand: 'Mercedes', salonId: 'prestige', baseHp: 220, baseWeight: 1450, drivetrain: 'AWD', baseAccel: 6.5, baseVmax: 240, baseBraking: 36, price: 2900000 },
+  { id: 'boxster', name: 'Porsche Boxster', brand: 'Porsche', salonId: 'prestige', baseHp: 250, baseWeight: 1350, drivetrain: 'RWD', baseAccel: 5.9, baseVmax: 250, baseBraking: 34, price: 3000000 },
+  { id: 'skyline', name: 'Nissan Skyline', brand: 'Nissan', salonId: 'prestige', baseHp: 280, baseWeight: 1400, drivetrain: 'AWD', baseAccel: 5.5, baseVmax: 250, baseBraking: 34, price: 3200000 },
+  { id: 'cayman', name: 'Porsche Cayman', brand: 'Porsche', salonId: 'prestige', baseHp: 265, baseWeight: 1350, drivetrain: 'AWD', baseAccel: 5.8, baseVmax: 250, baseBraking: 34, price: 3300000 },
+  { id: 'bmw_e46_m3', name: 'BMW E46 M3', brand: 'BMW', salonId: 'prestige', baseHp: 343, baseWeight: 1495, drivetrain: 'RWD', baseAccel: 5.2, baseVmax: 260, baseBraking: 33, price: 3500000 },
+  { id: 'audi_s4', name: 'Audi S4', brand: 'Audi', salonId: 'prestige', baseHp: 333, baseWeight: 1500, drivetrain: 'AWD', baseAccel: 5.1, baseVmax: 250, baseBraking: 33, price: 3800000 },
+  { id: 'bmw_e39_m5', name: 'BMW E39 M5', brand: 'BMW', salonId: 'prestige', baseHp: 400, baseWeight: 1650, drivetrain: 'AWD', baseAccel: 5.3, baseVmax: 260, baseBraking: 33, price: 4000000 },
+
+  // Избранные
+  { id: 'chaser', name: 'Toyota Chaser', brand: 'Toyota', salonId: 'chosen', baseHp: 280, baseWeight: 1500, drivetrain: 'RWD', baseAccel: 5.5, baseVmax: 250, baseBraking: 34, price: 5200000 },
+  { id: 'skyline_r32', name: 'Nissan Skyline R32', brand: 'Nissan', salonId: 'chosen', baseHp: 280, baseWeight: 1430, drivetrain: 'AWD', baseAccel: 5.2, baseVmax: 250, baseBraking: 34, price: 5300000 },
+  { id: 'supra', name: 'Toyota Supra', brand: 'Toyota', salonId: 'chosen', baseHp: 326, baseWeight: 1550, drivetrain: 'RWD', baseAccel: 5.1, baseVmax: 260, baseBraking: 34, price: 5500000 },
+  { id: 'gtr34', name: 'Nissan GT-R R34', brand: 'Nissan', salonId: 'chosen', baseHp: 280, baseWeight: 1560, drivetrain: 'AWD', baseAccel: 5.0, baseVmax: 260, baseBraking: 33, price: 6000000 },
+  { id: 'nsx', name: 'Honda NSX', brand: 'Honda', salonId: 'chosen', baseHp: 280, baseWeight: 1370, drivetrain: 'RWD', baseAccel: 5.5, baseVmax: 260, baseBraking: 34, price: 5800000 },
+  { id: 'gtr33', name: 'Nissan GT-R R33', brand: 'Nissan', salonId: 'chosen', baseHp: 280, baseWeight: 1550, drivetrain: 'AWD', baseAccel: 5.1, baseVmax: 255, baseBraking: 34, price: 5500000 },
+  { id: 'porsche911', name: 'Porsche 911', brand: 'Porsche', salonId: 'chosen', baseHp: 350, baseWeight: 1400, drivetrain: 'AWD', baseAccel: 4.8, baseVmax: 270, baseBraking: 32, price: 6500000 },
+  { id: 'camaro', name: 'Chevrolet Camaro', brand: 'Chevrolet', salonId: 'chosen', baseHp: 400, baseWeight: 1600, drivetrain: 'RWD', baseAccel: 4.8, baseVmax: 270, baseBraking: 33, price: 6800000 },
+  { id: 'mustang', name: 'Ford Mustang', brand: 'Ford', salonId: 'chosen', baseHp: 420, baseWeight: 1650, drivetrain: 'RWD', baseAccel: 4.7, baseVmax: 275, baseBraking: 33, price: 6900000 },
+  { id: 'viper', name: 'Dodge Viper', brand: 'Dodge', salonId: 'chosen', baseHp: 400, baseWeight: 1550, drivetrain: 'AWD', baseAccel: 4.5, baseVmax: 280, baseBraking: 32, price: 7000000 },
+
+  // Закрытый клуб
+  { id: 'corvette', name: 'Chevrolet Corvette', brand: 'Chevrolet', salonId: 'club', baseHp: 400, baseWeight: 1500, drivetrain: 'RWD', baseAccel: 4.5, baseVmax: 280, baseBraking: 32, price: 11000000 },
+  { id: 'porsche911t', name: 'Porsche 911 Turbo', brand: 'Porsche', salonId: 'club', baseHp: 450, baseWeight: 1550, drivetrain: 'AWD', baseAccel: 4.0, baseVmax: 290, baseBraking: 31, price: 13000000 },
+  { id: 'gtr35', name: 'Nissan GT-R R35', brand: 'Nissan', salonId: 'club', baseHp: 485, baseWeight: 1750, drivetrain: 'AWD', baseAccel: 3.8, baseVmax: 300, baseBraking: 31, price: 14000000 },
+  { id: 'huracan', name: 'Lamborghini Huracan', brand: 'Lamborghini', salonId: 'club', baseHp: 610, baseWeight: 1422, drivetrain: 'AWD', baseAccel: 3.2, baseVmax: 325, baseBraking: 29, price: 22000000 },
+  { id: 'aventador', name: 'Lamborghini Aventador', brand: 'Lamborghini', salonId: 'club', baseHp: 700, baseWeight: 1575, drivetrain: 'AWD', baseAccel: 3.0, baseVmax: 330, baseBraking: 29, price: 24000000 },
+  { id: 'laferrari', name: 'Ferrari LaFerrari', brand: 'Ferrari', salonId: 'club', baseHp: 800, baseWeight: 1585, drivetrain: 'RWD', baseAccel: 2.9, baseVmax: 350, baseBraking: 29, price: 25000000 },
+  { id: 'mclaren720', name: 'McLaren 720S', brand: 'McLaren', salonId: 'club', baseHp: 720, baseWeight: 1419, drivetrain: 'AWD', baseAccel: 2.9, baseVmax: 341, baseBraking: 28, price: 26000000 },
+  { id: 'pagani', name: 'Pagani Huayra', brand: 'Pagani', salonId: 'club', baseHp: 750, baseWeight: 1350, drivetrain: 'RWD', baseAccel: 2.8, baseVmax: 350, baseBraking: 28, price: 28000000 },
+  { id: 'bugatti_chiron', name: 'Bugatti Chiron', brand: 'Bugatti', salonId: 'club', baseHp: 1500, baseWeight: 1995, drivetrain: 'AWD', baseAccel: 2.4, baseVmax: 420, baseBraking: 27, price: 30000000 },
+  { id: 'koenigsegg', name: 'Koenigsegg Jesko', brand: 'Koenigsegg', salonId: 'club', baseHp: 1600, baseWeight: 1320, drivetrain: 'RWD', baseAccel: 2.5, baseVmax: 450, baseBraking: 27, price: 32000000 }
+];
+
+const CATEGORIES = [
+  { id: 'engine', name: 'Двигатель', icon: '🔧', desc: 'Чип, выпуск, турбо', active: true },
+  { id: 'suspension', name: 'Подвеска', icon: '🛠', desc: 'Пружины, амортизаторы, занижение', active: true },
+  { id: 'brakes', name: 'Тормоза', icon: '🛑', desc: 'Диски, колодки, суппорты', active: true },
+  { id: 'body', name: 'Кузов', icon: '🎨', desc: 'Обвес, спойлер, облегчение', active: true },
+  { id: 'swap', name: 'Свап двигателя', icon: '🔄', desc: 'Уникальные свапы V8 / 2JZ / RB26 / LS7', active: true }
+];
+
+const ENGINE_LEVELS = [
+  { lvl: 1, name: 'Чип-тюнинг / нулевик', hp: 12, weight: 0, price: 5000 },
+  { lvl: 2, name: 'Прямоток + распредвал', hp: 35, weight: -10, price: 15000 },
+  { lvl: 3, name: 'Турбо-кит низкого давления', hp: 65, weight: 15, price: 40000 },
+  { lvl: 4, name: 'Свап на 2.0L турбо', hp: 110, weight: 25, price: 80000 },
+  { lvl: 5, name: 'Полный свап + кованый блок', hp: 170, weight: 10, price: 150000 }
+];
+
+const SUSPENSION_LEVELS = [
+  { lvl: 1, name: 'Спортивные пружины', accelBonus: 0.08, weight: -5, price: 4000 },
+  { lvl: 2, name: 'Амортизаторы Koni', accelBonus: 0.15, weight: -10, price: 12000 },
+  { lvl: 3, name: 'Винтовая подвеска', accelBonus: 0.25, weight: -15, price: 30000 },
+  { lvl: 4, name: 'Койловеры + стабилизаторы', accelBonus: 0.35, weight: -20, price: 60000 },
+  { lvl: 5, name: 'Полная гоночная подвеска', accelBonus: 0.45, weight: -30, price: 100000 }
+];
+
+const BRAKES_LEVELS = [
+  { lvl: 1, name: 'Керамические колодки', brakeBonus: 2, weight: 0, price: 3000 },
+  { lvl: 2, name: 'Вентилируемые диски', brakeBonus: 5, weight: -5, price: 10000 },
+  { lvl: 3, name: 'Суппорты Brembo', brakeBonus: 8, weight: -5, price: 25000 },
+  { lvl: 4, name: 'Карбон-керамика', brakeBonus: 12, weight: -10, price: 55000 },
+  { lvl: 5, name: 'Гоночная тормозная система', brakeBonus: 18, weight: -15, price: 90000 }
+];
+
+const BODY_LEVELS = [
+  { lvl: 1, name: 'Снятие шумки + лёгкие сиденья', weight: -25, aero: 0.03, price: 4000 },
+  { lvl: 2, name: 'Капот и крылья из стеклопластика', weight: -40, aero: 0.05, price: 12000 },
+  { lvl: 3, name: 'Карбоновый капот + спойлер', weight: -50, aero: 0.08, price: 28000 },
+  { lvl: 4, name: 'Полный обвес + карбоновая крыша', weight: -65, aero: 0.12, price: 55000 },
+  { lvl: 5, name: 'Гоночный кузов (карбон)', weight: -90, aero: 0.18, price: 95000 }
+];
+
+const SWAPS = [
+  { id: 'swap_v8', name: 'Свап V8', hp: 250, weight: 40, price: 300000, minLevel: 8 },
+  { id: 'swap_2jz', name: 'Свап 2JZ-GTE', hp: 280, weight: 30, price: 450000, minLevel: 10 },
+  { id: 'swap_rb26', name: 'Свап RB26DETT', hp: 320, weight: 35, price: 600000, minLevel: 12 },
+  { id: 'swap_ls', name: 'Свап LS7', hp: 400, weight: 45, price: 900000, minLevel: 15 }
+];
+
+const OPPONENTS = [];
+for (let i = 1; i <= 60; i++) {
+  let district = null;
+  for (const d of DISTRICTS) {
+    if (i >= d.range[0] && i <= d.range[1]) { district = d; break; }
+  }
+  if (!district) continue;
+  const isBoss = i === district.range[1];
+  const baseHp = 60 + i * 8;
+  const reqHp = isBoss ? baseHp + 40 : baseHp;
+  const baseFee = isBoss ? 5000 + i * 300 : 500 + i * 100;
+  const baseReward = isBoss ? 15000 + i * 800 : 2000 + i * 400;
+  OPPONENTS.push({
+    id: i,
+    name: isBoss ? `БОСС: ${BOSS_NAMES[i] || 'Босс'}` : `Соперник #${i}`,
+    reqHp,
+    baseFee,
+    baseReward,
+    isBoss,
+    cityId: district.cityId,
+    districtId: district.id
+  });
+}
+
+const QUESTS = [
+  { id: 'q1', tier: 'Лёгкий', desc: 'Победи 3 раза', target: 3, type: 'wins', reward: 5000, xp: 30 },
+  { id: 'q2', tier: 'Лёгкий', desc: 'Проведи 5 гонок', target: 5, type: 'races', reward: 3000, xp: 20 },
+  { id: 'q3', tier: 'Средний', desc: 'Купи 2 машины', target: 2, type: 'cars', reward: 10000, xp: 50 },
+  { id: 'q4', tier: 'Средний', desc: 'Установи 3 уровня тюнинга', target: 3, type: 'tuning', reward: 7000, xp: 40 },
+  { id: 'q5', tier: 'Сложный', desc: 'Победи 10 раз', target: 10, type: 'wins', reward: 25000, xp: 100 },
+  { id: 'q6', tier: 'Эпик', desc: 'Победи босса Уралмаша', target: 10, type: 'boss', reward: 50000, xp: 200 }
+];
+
+// ================== СОСТОЯНИЕ ==================
+let balance = 50000;
+let ownedCars = [];
+let currentCarId = null;
+let tuningByCar = {};
+let swapsByCar = {};
+let currentPartCategory = null;
+let maxDefeatedOpponent = 0;
+let currentCity = 'ekb';
+let currentDistrict = 'uralmash';
+let currentSalonId = null;
+let currentMarketCity = 'ekb';
+let lastDailyClaim = null;
+let questProgress = { wins: 0, races: 0, cars: 0, tuning: 0, boss: 0 };
+let questsCompleted = [];
+
+let player = { nickname: 'Starter', xp: 0, races: 0, wins: 0, losses: 0 };
+let rewardedLevels = [];
+
+if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe?.user) {
+  const u = window.Telegram.WebApp.initDataUnsafe.user;
+  player.nickname = u.username || (u.first_name + ' ' + (u.last_name || '')).trim() || 'Starter';
+}
+
+// ================== HAPTIC ==================
+function haptic(type) {
+  try {
+    if (window.Telegram?.WebApp?.HapticFeedback) {
+      if (type === 'success') window.Telegram.WebApp.HapticFeedback.notificationOccurred('success');
+      if (type === 'error') window.Telegram.WebApp.HapticFeedback.notificationOccurred('error');
+      if (type === 'light') window.Telegram.WebApp.HapticFeedback.impactOccurred('light');
+    }
+  } catch (e) {}
+}
+
+// ================== СОХРАНЕНИЕ ==================
+const SAVE_KEY = 'nvl_nacre_save';
+
+function collectSave() {
+  return {
+    balance, ownedCars, currentCarId, tuningByCar, swapsByCar,
+    maxDefeatedOpponent, currentCity, currentDistrict,
+    lastDailyClaim, questProgress, questsCompleted, player, rewardedLevels
+  };
+}
+
+function applySave(d) {
+  balance = d.balance ?? balance;
+  ownedCars = d.ownedCars ?? ownedCars;
+  currentCarId = d.currentCarId ?? currentCarId;
+  tuningByCar = d.tuningByCar ?? tuningByCar;
+  swapsByCar = d.swapsByCar ?? swapsByCar;
+  maxDefeatedOpponent = d.maxDefeatedOpponent ?? maxDefeatedOpponent;
+  currentCity = d.currentCity ?? currentCity;
+  currentDistrict = d.currentDistrict ?? currentDistrict;
+  lastDailyClaim = d.lastDailyClaim ?? lastDailyClaim;
+  questProgress = d.questProgress ?? questProgress;
+  questsCompleted = d.questsCompleted ?? questsCompleted;
+  player = d.player ?? player;
+  rewardedLevels = d.rewardedLevels ?? rewardedLevels;
+}
+
+function updateSaveStatus() {
+  const t = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  ['save-status', 'save-status2'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = `Сохранено: ${t}`;
+  });
+}
+
+function saveGame() {
+  const json = JSON.stringify(collectSave());
+  try { localStorage.setItem(SAVE_KEY, json); } catch (e) {}
+  if (window.Telegram?.WebApp?.CloudStorage) {
+    try { window.Telegram.WebApp.CloudStorage.setItem(SAVE_KEY, json, () => {}); } catch (e) {}
+  }
+  updateSaveStatus();
+}
+
+function loadGame(callback) {
+  const tryLocal = () => {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) { applySave(JSON.parse(raw)); updateSaveStatus(); return true; }
+    } catch (e) {}
+    return false;
+  };
+  if (window.Telegram?.WebApp?.CloudStorage) {
+    try {
+      window.Telegram.WebApp.CloudStorage.getItem(SAVE_KEY, (err, value) => {
+        if (!err && value) {
+          try { applySave(JSON.parse(value)); updateSaveStatus(); callback?.(); return; } catch (e) {}
+        }
+        tryLocal();
+        callback?.();
+      });
+      return;
+    } catch (e) {}
+  }
+  tryLocal();
+  callback?.();
+}
+
+function manualSave() { saveGame(); haptic('light'); alert('Прогресс сохранён!'); }
+function exportSave() { prompt('Скопируй JSON:', JSON.stringify(collectSave())); }
+function importSave() {
+  const input = prompt('Вставь JSON сохранения:');
+  if (!input) return;
+  try {
+    applySave(JSON.parse(input));
+    saveGame();
+    updateBalances();
+    renderCarBanners();
+    alert('Сохранение импортировано!');
+    openScreen('menu');
+  } catch (e) { alert('Ошибка импорта: неверный JSON'); }
+}
+function resetProgress() {
+  if (!confirm('Точно сбросить весь прогресс?')) return;
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  if (window.Telegram?.WebApp?.CloudStorage) {
+    try { window.Telegram.WebApp.CloudStorage.removeItem(SAVE_KEY, () => {}); } catch (e) {}
+  }
+  location.reload();
+}
+
+// ================== УРОВЕНЬ / РЕПУТАЦИЯ ==================
+function xpForLevel(n) { return 35 * n * (n - 1); }
+function getLevel(xp) {
+  let lvl = 1;
+  while (xpForLevel(lvl + 1) <= xp) lvl++;
+  return lvl;
+}
+function calcReputation() { return player.wins * 10 + player.races * 2; }
+function getRepRank(rep) {
+  if (rep >= 1500) return 'Король города';
+  if (rep >= 800) return 'Легенда района';
+  if (rep >= 300) return 'Авторитет';
+  if (rep >= 100) return 'Уличный гонщик';
+  return 'Новичок';
+}
+function checkLevelReward() {
+  const lvl = getLevel(player.xp);
+  const rewardLvl = Math.floor(lvl / 10) * 10;
+  if (rewardLvl >= 10 && !rewardedLevels.includes(rewardLvl)) {
+    const bonus = 10000 + (rewardLvl / 10 - 1) * 5000;
+    balance += bonus;
+    rewardedLevels.push(rewardLvl);
+    haptic('success');
+    alert(`🎉 Достигнут уровень ${rewardLvl}! Бонус: +${bonus.toLocaleString()} ₽`);
+    updateBalances();
+    saveGame();
+  }
+}
+
+// ================== ТЮНИНГ ПО МАШИНЕ ==================
+function ensureTuning(carId) {
+  if (!tuningByCar[carId]) tuningByCar[carId] = { engine: 0, suspension: 0, brakes: 0, body: 0 };
+}
+function getTuning() {
+  if (!currentCarId) return { engine: 0, suspension: 0, brakes: 0, body: 0 };
+  ensureTuning(currentCarId);
+  return tuningByCar[currentCarId];
+}
+function getTuningSpent(carId) {
+  ensureTuning(carId);
+  const t = tuningByCar[carId];
+  let sum = 0;
+  for (let i = 0; i < t.engine; i++) sum += ENGINE_LEVELS[i].price;
+  for (let i = 0; i < t.suspension; i++) sum += SUSPENSION_LEVELS[i].price;
+  for (let i = 0; i < t.brakes; i++) sum += BRAKES_LEVELS[i].price;
+  for (let i = 0; i < t.body; i++) sum += BODY_LEVELS[i].price;
+  if (swapsByCar[carId]) {
+    const swap = SWAPS.find(s => s.id === swapsByCar[carId]);
+    if (swap) sum += swap.price;
+  }
+  return sum;
+}
+
+// ================== ТЕКУЩАЯ МАШИНА ==================
+function renderCarBanners() {
+  const car = CARS.find(c => c.id === currentCarId);
+  const banners = ['menu-car-banner', 'char-car-banner', 'race-car-banner'];
+  banners.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (!car) { el.textContent = '🚗 Машина не выбрана'; }
+    else {
+      const s = getCurrentStats();
+      el.textContent = `🚗 ${car.name} · ${s.hp} л.с. · 0-100: ${s.accel}с · ${s.vmax} км/ч`;
+    }
+  });
+}
+
+// ================== НАВИГАЦИЯ ==================
+let currentScreen = 'menu';
+
+function openScreen(name) {
+  if ((name === 'categories' || name === 'part' || name === 'race') && !currentCarId) {
+    alert('Сначала купи машину на Авторынке!');
+    return;
+  }
+  ['menu', 'character', 'garage', 'market', 'categories', 'part', 'race', 'bank', 'quests', 'save'].forEach(s => {
+    document.getElementById('screen-' + s).classList.add('hidden');
+  });
+  document.getElementById('screen-' + name).classList.remove('hidden');
+  currentScreen = name;
+
+  if (name === 'character') renderCharacter();
+  if (name === 'garage') renderGarage();
+  if (name === 'market') { currentSalonId = null; currentMarketCity = 'ekb'; renderMarket(); }
+  if (name === 'categories') { renderCategories(); updateStats(); }
+  if (name === 'part') { renderPartScreen(); updateStats(); }
+  if (name === 'race') { renderRaceCityTabs(); renderDistrictTabs(); renderOpponents(); updateRaceMods(); updateBalances(); renderCarBanners(); }
+  if (name === 'bank') updateBalances();
+  if (name === 'quests') renderQuests();
+  if (name === 'save') updateSaveStatus();
+  if (name === 'menu') { updateBalances(); renderCarBanners(); }
+
+  updateBackButton();
+}
+
+function updateBackButton() {
+  if (!window.Telegram?.WebApp?.BackButton) return;
+  if (currentScreen === 'menu') {
+    window.Telegram.WebApp.BackButton.hide();
+  } else {
+    window.Telegram.WebApp.BackButton.show();
+  }
+}
+
+if (window.Telegram?.WebApp?.BackButton) {
+  window.Telegram.WebApp.BackButton.onClick(() => {
+    if (currentScreen === 'part') openScreen('categories');
+    else if (currentScreen === 'categories' || currentScreen === 'race' || currentScreen === 'garage' || currentScreen === 'market' || currentScreen === 'bank' || currentScreen === 'quests' || currentScreen === 'save' || currentScreen === 'character') {
+      if (currentScreen === 'market' && currentSalonId) { currentSalonId = null; renderMarket(); }
+      else openScreen('menu');
+    } else {
+      openScreen('menu');
+    }
+  });
+}
+
+function updateBalances() {
+  const b = balance.toLocaleString() + ' ₽';
+  ['menu', 'race', 'bank', 'market', 'part'].forEach(prefix => {
+    const el = document.getElementById(prefix + '-balance');
+    if (el) el.textContent = b;
+  });
+}
+
+// ================== ПЕРСОНАЖ ==================
+function renderCharacter() {
+  const rep = calcReputation();
+  document.getElementById('char-nick').textContent = player.nickname;
+  document.getElementById('char-lvl').textContent = `Уровень ${getLevel(player.xp)}`;
+  document.getElementById('char-rep').textContent = `Репутация: ${rep} · ${getRepRank(rep)}`;
+  document.getElementById('char-balance').textContent = balance.toLocaleString() + ' ₽';
+  document.getElementById('char-xp').textContent = player.xp;
+  const car = CARS.find(c => c.id === currentCarId);
+  document.getElementById('char-car').textContent = car ? car.name : 'Нет';
+  document.getElementById('char-races').textContent = player.races;
+  document.getElementById('char-wins').textContent = player.wins;
+  document.getElementById('char-losses').textContent = player.losses;
+  renderCarBanners();
+}
+
+// ================== ГАРАЖ ==================
+function renderGarage() {
+  const list = document.getElementById('garage-list');
+  list.innerHTML = '';
+  if (ownedCars.length === 0) {
+    list.innerHTML = '<div class="empty-msg">Гараж пуст.<br>Купи машину на Авторынке!</div>';
+    return;
+  }
+  ownedCars.forEach(id => {
+    const car = CARS.find(c => c.id === id);
+    if (!car) return;
+    const isCurrent = id === currentCarId;
+    ensureTuning(id);
+    const t = tuningByCar[id];
+    const swapId = swapsByCar[id];
+    const swap = swapId ? SWAPS.find(s => s.id === swapId) : null;
+    const tuningSpent = getTuningSpent(id);
+    const refund = Math.round((car.price + tuningSpent) * 0.5);
+    const div = document.createElement('div');
+    div.className = 'car-card' + (isCurrent ? ' active' : '');
+    div.innerHTML = `
+      <h3>${car.name} ${isCurrent ? '✔' : ''}</h3>
+      <p>Бренд: ${car.brand} · Привод: ${car.drivetrain}${swap ? ' · ' + swap.name : ''}</p>
+      <div class="car-stats">
+        <span>${car.baseHp} л.с.</span>
+        <span>${car.baseWeight} кг</span>
+        <span>0-100: ${car.baseAccel}с</span>
+      </div>
+      <div class="car-tuning">Тюнинг: Двиг ${t.engine} / Подв ${t.suspension} / Торм ${t.brakes} / Кузов ${t.body}</div>
+      <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+        <button class="btn btn-danger" onclick="event.stopPropagation(); sellCar('${car.id}')">Продать за ${refund.toLocaleString()} ₽</button>
+      </div>
+    `;
+    div.onclick = () => {
+      currentCarId = id;
+      renderGarage();
+      updateStats();
+      renderCarBanners();
+      haptic('light');
+      saveGame();
+    };
+    list.appendChild(div);
+  });
+}
+
+function sellCar(carId) {
+  const car = CARS.find(c => c.id === carId);
+  if (!car) return;
+  const tuningSpent = getTuningSpent(carId);
+  const refund = Math.round((car.price + tuningSpent) * 0.5);
+  if (!confirm(`Продать ${car.name} за ${refund.toLocaleString()} ₽?`)) return;
+  balance += refund;
+  ownedCars = ownedCars.filter(id => id !== carId);
+  delete tuningByCar[carId];
+  delete swapsByCar[carId];
+  if (currentCarId === carId) currentCarId = ownedCars[0] || null;
+  renderGarage();
+  updateBalances();
+  renderCarBanners();
+  haptic('success');
+  saveGame();
+  alert(`Продано: ${car.name}. Получено ${refund.toLocaleString()} ₽`);
+}
+
+// ================== АВТОРЫНОК ==================
+function isSalonUnlocked(salon) { return maxDefeatedOpponent >= salon.reqBossId; }
+function isCityUnlocked(cityId) {
+  const c = CITIES.find(x => x.id === cityId);
+  return maxDefeatedOpponent >= c.reqBossId;
+}
+
+function getCarPrice(car) {
+  const salon = SALONS.find(s => s.id === car.salonId);
+  const city = CITIES.find(c => c.id === salon.cityId);
+  return Math.round(car.price * city.multPrice);
+}
+
+function renderMarket() {
+  const list = document.getElementById('market-list');
+  const title = document.getElementById('market-title');
+  const cityTabs = document.getElementById('market-city-tabs');
+  list.innerHTML = '';
+  cityTabs.innerHTML = '';
+
+  CITIES.forEach(city => {
+    const unlocked = isCityUnlocked(city.id);
+    const tab = document.createElement('div');
+    tab.className = 'city-tab' + (currentMarketCity === city.id ? ' active' : '') + (unlocked ? '' : ' locked');
+    tab.textContent = unlocked ? city.name : `🔒 ${city.name}`;
+    tab.onclick = () => {
+      if (!unlocked) { alert('Город закрыт. Победи босса предыдущего города!'); return; }
+      currentMarketCity = city.id;
+      currentSalonId = null;
+      renderMarket();
+    };
+    cityTabs.appendChild(tab);
+  });
+
+  if (!currentSalonId) {
+    title.textContent = `Салоны: ${CITIES.find(c => c.id === currentMarketCity).name}`;
+    const salons = SALONS.filter(s => s.cityId === currentMarketCity);
+    salons.forEach(salon => {
+      const unlocked = isSalonUnlocked(salon);
+      const div = document.createElement('div');
+      div.className = 'salon-card' + (unlocked ? '' : ' locked');
+      div.innerHTML = `
+        <h3><span class="salon-icon">${salon.icon}</span>${salon.name}</h3>
+        <p>${salon.desc}</p>
+        <div class="salon-price">от ${Math.round(salon.minPrice * CITIES.find(c => c.id === salon.cityId).multPrice).toLocaleString()} ₽</div>
+        ${unlocked ? '' : `<p style="color:#ff3b6b;font-size:11px;margin-top:4px">Нужно победить босса #${salon.reqBossId}</p>`}
+      `;
+      div.onclick = () => {
+        if (!unlocked) { alert(`Салон закрыт. Нужно победить босса #${salon.reqBossId}`); return; }
+        currentSalonId = salon.id;
+        renderMarket();
+      };
+      list.appendChild(div);
+    });
+  } else {
+    const salon = SALONS.find(s => s.id === currentSalonId);
+    title.textContent = `Салон: ${salon.name}`;
+    const cars = CARS.filter(c => c.salonId === currentSalonId).sort((a, b) => a.price - b.price);
+    cars.forEach(car => {
+      const owned = ownedCars.includes(car.id);
+      const price = getCarPrice(car);
+      const div = document.createElement('div');
+      div.className = 'car-card';
+      div.innerHTML = `
+        <h3>${car.name} ${owned ? '✔ Куплено' : ''}</h3>
+        <p>Бренд: ${car.brand} · Привод: ${car.drivetrain}</p>
+        <div class="car-stats">
+          <span>${car.baseHp} л.с.</span>
+          <span>${car.baseWeight} кг</span>
+          <span>0-100: ${car.baseAccel}с</span>
+        </div>
+        ${owned ? '' : `<button class="btn" onclick="buyCar('${car.id}')">Купить за ${price.toLocaleString()} ₽</button>`}
+      `;
+      list.appendChild(div);
+    });
+  }
+}
+
+function marketBack() {
+  if (currentSalonId) {
+    currentSalonId = null;
+    renderMarket();
+  } else {
+    openScreen('menu');
+  }
+}
+
+function buyCar(id) {
+  const car = CARS.find(c => c.id === id);
+  if (ownedCars.includes(id)) return;
+  const price = getCarPrice(car);
+  if (balance < price) { alert('Недостаточно средств!'); return; }
+  balance -= price;
+  ownedCars.push(id);
+  ensureTuning(id);
+  currentCarId = id;
+  questProgress.cars++;
+  renderMarket();
+  updateBalances();
+  renderCarBanners();
+  haptic('success');
+  saveGame();
+}
+
+// ================== КАТЕГОРИИ / ТЮНИНГ ==================
+function renderCategories() {
+  const car = CARS.find(c => c.id === currentCarId);
+  document.getElementById('cat-title').innerHTML = `${car.name} <span>ТЮНИНГ</span>`;
+  const list = document.getElementById('categories-list');
+  list.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    const div = document.createElement('div');
+    div.className = 'category-card';
+    div.innerHTML = `<h3><span class="cat-icon">${cat.icon}</span>${cat.name}</h3><p>${cat.desc}</p>`;
+    if (cat.active) div.onclick = () => openCategory(cat.id);
+    list.appendChild(div);
+  });
+}
+
+function openCategory(id) {
+  currentPartCategory = id;
+  const car = CARS.find(c => c.id === currentCarId);
+  const titles = { engine: 'ДВИГАТЕЛЬ', suspension: 'ПОДВЕСКА', brakes: 'ТОРМОЗА', body: 'КУЗОВ', swap: 'СВАП ДВИГАТЕЛЯ' };
+  document.getElementById('part-title').innerHTML = `${car.name} <span>${titles[id]}</span>`;
+  openScreen('part');
+}
+
+function getCategoryLevels(catId) {
+  if (catId === 'engine') return ENGINE_LEVELS;
+  if (catId === 'suspension') return SUSPENSION_LEVELS;
+  if (catId === 'brakes') return BRAKES_LEVELS;
+  if (catId === 'body') return BODY_LEVELS;
+  return [];
+}
+
+function renderPartScreen() {
+  if (!currentPartCategory) return;
+  const list = document.getElementById('part-list');
+  list.innerHTML = '';
+
+  if (currentPartCategory === 'swap') {
+    const lvl = getLevel(player.xp);
+    const currentSwap = swapsByCar[currentCarId] || null;
+    SWAPS.forEach(swap => {
+      const available = lvl >= swap.minLevel;
+      const installed = currentSwap === swap.id;
+      const div = document.createElement('div');
+      div.className = 'part-row';
+      div.innerHTML = `
+        <div class="part-info">
+          <span class="lvl-badge">${swap.name}</span>
+          <small>+${swap.hp} л.с. / вес +${swap.weight} кг / ${swap.price.toLocaleString()} ₽ · нужен ${swap.minLevel} ур.</small>
+        </div>
+        <button class="btn" ${(!available || installed) ? 'disabled' : ''} onclick="installSwap('${swap.id}')">
+          ${installed ? '✔ Установлен' : available ? 'Поставить' : 'Мало ур.'}
+        </button>
+      `;
+      list.appendChild(div);
+    });
+    updateStats();
+    return;
+  }
+
+  const levels = getCategoryLevels(currentPartCategory);
+  const lvl = getTuning()[currentPartCategory] || 0;
+  levels.forEach((t, i) => {
+    const installed = lvl > i;
+    const next = lvl === i;
+    const div = document.createElement('div');
+    div.className = 'part-row';
+    let bonusText = '';
+    if (currentPartCategory === 'engine') bonusText = `+${t.hp} л.с. / вес ${t.weight >= 0 ? '+' : ''}${t.weight} кг`;
+    else if (currentPartCategory === 'suspension') bonusText = `разгон -${Math.round(t.accelBonus * 100)}% / вес ${t.weight} кг`;
+    else if (currentPartCategory === 'brakes') bonusText = `тормоза -${t.brakeBonus} м / вес ${t.weight} кг`;
+    else if (currentPartCategory === 'body') bonusText = `вес ${t.weight} кг / аэро +${Math.round(t.aero * 100)}%`;
+    div.innerHTML = `
+      <div class="part-info">
+        <span class="lvl-badge">LVL ${t.lvl}</span> — ${t.name}
+        <small>${bonusText} / ${t.price.toLocaleString()} ₽</small>
+      </div>
+      <button class="btn" ${!next ? 'disabled' : ''} onclick="installPart(${i})">
+        ${installed ? '✔' : next ? 'Купить' : 'Закрыто'}
+      </button>
+    `;
+    list.appendChild(div);
+  });
+  updateStats();
+}
+
+function installPart(index) {
+  const cat = currentPartCategory;
+  const levels = getCategoryLevels(cat);
+  const t = getTuning();
+  const lvl = t[cat] || 0;
+  if (index !== lvl) return;
+  const part = levels[index];
+  if (balance < part.price) { alert('Недостаточно средств!'); return; }
+  balance -= part.price;
+  t[cat] = lvl + 1;
+  questProgress.tuning++;
+  renderPartScreen();
+  updateStats();
+  updateBalances();
+  renderCarBanners();
+  haptic('success');
+  saveGame();
+}
+
+function installSwap(swapId) {
+  const swap = SWAPS.find(s => s.id === swapId);
+  if (!swap) return;
+  if (getLevel(player.xp) < swap.minLevel) { alert('Уровень слишком мал!'); return; }
+  if (swapsByCar[currentCarId] === swapId) return;
+  if (balance < swap.price) { alert('Недостаточно средств!'); return; }
+  balance -= swap.price;
+  swapsByCar[currentCarId] = swapId;
+  renderPartScreen();
+  updateStats();
+  updateBalances();
+  renderCarBanners();
+  haptic('success');
+  saveGame();
+  alert(`${swap.name} установлен!`);
+}
+
+// ================== РАСЧЁТ ПАРАМЕТРОВ ==================
+function getCurrentStats() {
+  const car = CARS.find(c => c.id === currentCarId);
+  if (!car) return { hp: 0, weight: 0, accel: 0, vmax: 0, brake: 0 };
+  const t = getTuning();
+  let hp = car.baseHp, weight = car.baseWeight, accelMod = 1.0, brakeBonus = 0, aero = 0;
+
+  for (let i = 0; i < (t.engine || 0); i++) { hp += ENGINE_LEVELS[i].hp; weight += ENGINE_LEVELS[i].weight; }
+  for (let i = 0; i < (t.suspension || 0); i++) { accelMod -= SUSPENSION_LEVELS[i].accelBonus; weight += SUSPENSION_LEVELS[i].weight; }
+  for (let i = 0; i < (t.brakes || 0); i++) { brakeBonus += BRAKES_LEVELS[i].brakeBonus; weight += BRAKES_LEVELS[i].weight; }
+  for (let i = 0; i < (t.body || 0); i++) { weight += BODY_LEVELS[i].weight; aero += BODY_LEVELS[i].aero; }
+
+  const swapId = swapsByCar[currentCarId];
+  if (swapId) {
+    const swap = SWAPS.find(s => s.id === swapId);
+    if (swap) { hp += swap.hp; weight += swap.weight; }
+  }
+
+  accelMod = Math.max(0.5, accelMod);
+  let accel = (car.baseAccel * (car.baseHp / hp)) * (weight / car.baseWeight) * accelMod;
+  accel = Math.max(2.5, accel).toFixed(1);
+  const vmax = Math.min(350, Math.round(car.baseVmax + (hp - car.baseHp) * 0.45 + aero * 120));
+  const brake = Math.max(20, Math.round(car.baseBraking - brakeBonus));
+  return { hp, weight, accel, vmax, brake, aero };
+}
+
+function updateStats() {
+  if (!currentCarId) return;
+  const s = getCurrentStats();
+  ['stat', 'part'].forEach(prefix => {
+    const hpEl = document.getElementById(prefix + '-hp');
+    const wEl = document.getElementById(prefix + '-weight');
+    const aEl = document.getElementById(prefix + '-accel');
+    const vEl = document.getElementById(prefix + '-vmax');
+    const bEl = document.getElementById(prefix + '-brake');
+    if (hpEl) hpEl.textContent = `${s.hp} л.с.`;
+    if (wEl) wEl.textContent = `${s.weight} кг`;
+    if (aEl) aEl.textContent = `${s.accel} с`;
+    if (vEl) vEl.textContent = `${s.vmax} км/ч`;
+    if (bEl) bEl.textContent = `${s.brake} м`;
+  });
+  const lvlEl = document.getElementById('part-lvl');
+  if (lvlEl && currentPartCategory) {
+    if (currentPartCategory === 'swap') {
+      const swapId = swapsByCar[currentCarId];
+      const swap = swapId ? SWAPS.find(s => s.id === swapId) : null;
+      lvlEl.textContent = swap ? swap.name : 'Не установлен';
+    } else {
+      lvlEl.textContent = `${getTuning()[currentPartCategory] || 0} / 5`;
+    }
+  }
+}
+
+// ================== ГОНКИ ==================
+function getRaceMods() {
+  const stats = getCurrentStats();
+  const t = getTuning();
+  return {
+    stats,
+    suspMod: Math.floor((t.suspension || 0) * 1.5),
+    brakeMod: Math.floor((t.brakes || 0) * 1),
+    bodyMod: Math.floor((t.body || 0) * 1.2)
+  };
+}
+
+function updateRaceMods() {
+  const el = document.getElementById('race-mods');
+  if (!el) return;
+  const { suspMod, brakeMod, bodyMod } = getRaceMods();
+  el.textContent = `Твои бонусы к броску: подвеска +${suspMod}, тормоза +${brakeMod}, кузов +${bodyMod}`;
+}
+
+function isCityUnlockedForRace(cityId) {
+  const c = CITIES.find(x => x.id === cityId);
+  return maxDefeatedOpponent >= c.reqBossId;
+}
+
+function isDistrictUnlocked(districtId) {
+  const d = DISTRICTS.find(x => x.id === districtId);
+  if (!d) return false;
+  const prevDistricts = DISTRICTS.filter(x => x.cityId === d.cityId && x.range[0] < d.range[0]);
+  if (prevDistricts.length === 0) return isCityUnlockedForRace(d.cityId);
+  const prev = prevDistricts[prevDistricts.length - 1];
+  return maxDefeatedOpponent >= prev.range[1];
+}
+
+function renderRaceCityTabs() {
+  const tabs = document.getElementById('race-city-tabs');
+  tabs.innerHTML = '';
+  CITIES.forEach(city => {
+    const unlocked = isCityUnlockedForRace(city.id);
+    const tab = document.createElement('div');
+    tab.className = 'city-tab' + (currentCity === city.id ? ' active' : '') + (unlocked ? '' : ' locked');
+    tab.textContent = unlocked ? city.name : `🔒 ${city.name}`;
+    tab.onclick = () => {
+      if (!unlocked) {
+        document.getElementById('race-log').textContent = '🔒 Сначала победи босса предыдущего города!';
+        return;
+      }
+      currentCity = city.id;
+      const firstDistrict = DISTRICTS.find(d => d.cityId === currentCity);
+      currentDistrict = firstDistrict ? firstDistrict.id : null;
+      renderRaceCityTabs();
+      renderDistrictTabs();
+      renderOpponents();
+      saveGame();
+    };
+    tabs.appendChild(tab);
+  });
+}
+
+function renderDistrictTabs() {
+  const tabs = document.getElementById('district-tabs');
+  tabs.innerHTML = '';
+  const districts = DISTRICTS.filter(d => d.cityId === currentCity);
+  districts.forEach(d => {
+    const unlocked = isDistrictUnlocked(d.id);
+    const tab = document.createElement('div');
+    tab.className = 'district-tab' + (currentDistrict === d.id ? ' active' : '') + (unlocked ? '' : ' locked');
+    tab.textContent = unlocked ? d.name : `🔒 ${d.name}`;
+    tab.onclick = () => {
+      if (!unlocked) {
+        document.getElementById('race-log').textContent = '🔒 Сначала победи босса предыдущего района!';
+        return;
+      }
+      currentDistrict = d.id;
+      renderDistrictTabs();
+      renderOpponents();
+      saveGame();
+    };
+    tabs.appendChild(tab);
+  });
+}
+
+function renderOpponents() {
+  const list = document.getElementById('opponents-list');
+  list.innerHTML = '';
+  const district = DISTRICTS.find(d => d.id === currentDistrict);
+  const city = CITIES.find(c => c.id === currentCity);
+  document.getElementById('district-title').textContent = `Район: ${district.name} (${city.name})`;
+
+  const ops = OPPONENTS.filter(op => op.districtId === currentDistrict);
+  ops.forEach(op => {
+    const locked = op.id > maxDefeatedOpponent + 1;
+    const fee = Math.round(op.baseFee * city.multFee);
+    const reward = Math.round(op.baseReward * city.multReward);
+    const canAfford = balance >= fee;
+    const div = document.createElement('div');
+    div.className = 'opponent-row' + (op.isBoss ? ' boss' : '') + (locked ? ' locked' : '');
+    div.innerHTML = `
+      <span>${op.name}${op.isBoss ? ' <span class="boss-badge">BOSS</span>' : ''}
+        <small style="color:#8a7a9a">(~${op.reqHp} л.с. / взнос ${fee.toLocaleString()} ₽ / приз ${reward.toLocaleString()} ₽)</small>
+      </span>
+      <button class="btn" ${locked || !canAfford ? 'disabled' : ''} onclick="race(${op.id - 1})">
+        ${locked ? '🔒 Закрыто' : canAfford ? 'd20' : 'Нет денег'}
+      </button>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function race(oppIndex) {
+  const op = OPPONENTS[oppIndex];
+  if (op.id > maxDefeatedOpponent + 1) {
+    document.getElementById('race-log').textContent = '🔒 Сначала победи предыдущего соперника!';
+    return;
+  }
+  const city = CITIES.find(c => c.id === op.cityId);
+  const fee = Math.round(op.baseFee * city.multFee);
+  const reward = Math.round(op.baseReward * city.multReward);
+
+  if (balance < fee) {
+    document.getElementById('race-log').textContent = '❌ Недостаточно денег на взнос!';
+    haptic('error');
+    return;
+  }
+  const { stats, suspMod, brakeMod, bodyMod } = getRaceMods();
+  const roll = Math.floor(Math.random() * 20) + 1;
+  const log = document.getElementById('race-log');
+  const powerMod = Math.floor((stats.hp - op.reqHp) / 10);
+  const total = roll + powerMod + suspMod + brakeMod + bodyMod;
+  player.races++;
+  questProgress.races++;
+  const modsText = `d20: ${roll} + мощь ${powerMod} + подвеска ${suspMod} + тормоза ${brakeMod} + кузов ${bodyMod} = ${total}`;
+  if (total >= 12) {
+    balance += reward;
+    player.wins++;
+    questProgress.wins++;
+    player.xp += 50;
+    if (op.id === maxDefeatedOpponent + 1) maxDefeatedOpponent = op.id;
+    if (op.isBoss) questProgress.boss = Math.max(questProgress.boss, op.id);
+    checkLevelReward();
+    haptic('success');
+    log.textContent = `🏁 ПОБЕДА! (${modsText})\nТы обошёл: ${op.name}.\nВзнос не списан | Приз: +${reward.toLocaleString()} ₽ | Опыт: +50`;
+  } else {
+    balance -= fee;
+    player.losses++;
+    haptic('error');
+    log.textContent = `💀 ПОРАЖЕНИЕ... (${modsText})\n${op.name} оказался быстрее.\nВзнос -${fee.toLocaleString()} ₽ сгорел.`;
+  }
+  updateBalances();
+  renderOpponents();
+  renderCarBanners();
+  saveGame();
+}
+
+// ================== БАНК ==================
+function takeLoan() {
+  balance += 50000;
+  updateBalances();
+  haptic('light');
+  saveGame();
+  alert('Взято 50 000 ₽. (Возврат пока не реализован)');
+}
+
+// ================== КВЕСТЫ И ЕЖЕДНЕВКА ==================
+function canClaimDaily() {
+  if (!lastDailyClaim) return true;
+  return Date.now() - lastDailyClaim >= 24 * 60 * 60 * 1000;
+}
+
+function claimDaily() {
+  if (!canClaimDaily()) {
+    alert('Ежедневный бонус уже получен. Возвращайся через 24 часа!');
+    return;
+  }
+  const bonus = 5000 + getLevel(player.xp) * 1000;
+  balance += bonus;
+  lastDailyClaim = Date.now();
+  updateBalances();
+  haptic('success');
+  saveGame();
+  alert(`Ежедневный бонус получен: +${bonus.toLocaleString()} ₽`);
+  renderQuests();
+}
+
+function renderQuests() {
+  const dailyStatus = document.getElementById('daily-status');
+  const dailyBtn = document.getElementById('daily-btn');
+  if (canClaimDaily()) { dailyStatus.textContent = 'Доступен'; dailyBtn.disabled = false; }
+  else { dailyStatus.textContent = 'Получен (жди 24 ч)'; dailyBtn.disabled = true; }
+
+  const list = document.getElementById('quests-list');
+  list.innerHTML = '';
+  QUESTS.forEach(q => {
+    const progress = questProgress[q.type] || 0;
+    const done = progress >= q.target;
+    const claimed = questsCompleted.includes(q.id);
+    const div = document.createElement('div');
+    div.className = 'part-row';
+    div.innerHTML = `
+      <div class="part-info">
+        ${q.desc} <span class="tier-badge">${q.tier}</span>
+        <small>Прогресс: ${Math.min(progress, q.target)} / ${q.target} · Награда: ${q.reward.toLocaleString()} ₽ + ${q.xp} XP</small>
+      </div>
+      <button class="btn" ${done && !claimed ? '' : 'disabled'} onclick="claimQuest('${q.id}')">
+        ${claimed ? '✔' : done ? 'Забрать' : 'В процессе'}
+      </button>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function claimQuest(qId) {
+  const q = QUESTS.find(x => x.id === qId);
+  if (!q) return;
+  if (questsCompleted.includes(qId)) return;
+  const progress = questProgress[q.type] || 0;
+  if (progress < q.target) return;
+  balance += q.reward;
+  player.xp += q.xp;
+  questsCompleted.push(qId);
+  updateBalances();
+  haptic('success');
+  saveGame();
+  alert(`Квест выполнен: ${q.desc}. Награда: +${q.reward.toLocaleString()} ₽ и +${q.xp} XP`);
+  renderQuests();
+}
+
+// ================== СТАРТ ==================
+function startGame() {
+  loadGame(() => {
+    updateBalances();
+    renderCarBanners();
+    updateSaveStatus();
+    updateBackButton();
+  });
+}
+
+if (window.Telegram && window.Telegram.WebApp) {
+  window.Telegram.WebApp.ready();
+  window.Telegram.WebApp.expand();
+}
+startGame();
+</script>
+</body>
+</html>
